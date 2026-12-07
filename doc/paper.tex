@@ -19,12 +19,12 @@
 \raggedbottom
 \begin{document}
 \begin{abstract}
-Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. Salvador version 0.1.7 implements this as the optional certificate strategy $c_0$: it validates $X$, solves the bipartite remainder by the minimum maximal matching, at most eight Hopcroft--Karp phases and K\H{o}nig's construction, and lets the final ensemble retain any no-larger refinement. This certificate path runs in linear time, since every phase takes $O(n+m)$; the remainder cover is minimum, and the theorems below apply to it, when the last phase finds no augmenting path.
+Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. Salvador version 0.1.8 implements this as the optional certificate strategy $c_0$: it validates $X$, solves the bipartite remainder by the minimum maximal matching, at most eight Hopcroft--Karp phases and K\H{o}nig's construction, and lets the final ensemble retain any no-larger refinement. This certificate path runs in linear time, since every phase takes $O(n+m)$; the remainder cover is minimum, and the theorems below apply to it, when the last phase finds no augmenting path.
 \end{abstract}
 \maketitle
 \section{Introduction}
 All graphs are finite and simple. A set $C$ of vertices of a graph $G$ is a vertex cover if every edge has an end in $C$, and $\tau(G)$ is the smallest size of a vertex cover. A set $X$ of vertices is an odd cycle transversal of $G$ when $G-X$ is bipartite. By K\H{o}nig's theorem~\cite{Konig1931} a minimum vertex cover of a bipartite graph has as many vertices as a maximum matching, and it is found in polynomial time, for instance by the algorithm of Hopcroft and Karp~\cite{HopcroftKarp1973}.
-Salvador has linear-time heuristic strategies $c_1,\dots,c_{17}$ and, in version 0.1.7, an optional certificate strategy $c_0$~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Without a supplied modulator, $c_0$ falls back to the linear maximal-matching cover. With a supplied modulator it computes a cover of the bipartite remainder by the linear-time bipartite routine of $c_9$, which is a minimum cover when its last Hopcroft--Karp phase finds no augmenting path, so the X-aware route runs in linear time. Among the other strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
+Salvador has linear-time heuristic strategies $c_1,\dots,c_{17}$ and, in version 0.1.8, an optional certificate strategy $c_0$~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Without a supplied modulator, $c_0$ falls back to the linear maximal-matching cover. With a supplied modulator it computes a cover of the bipartite remainder by the linear-time bipartite routine of $c_9$, which is a minimum cover when its last Hopcroft--Karp phase finds no augmenting path, so the X-aware route runs in linear time. Among the other strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
 This paper isolates what can be proved about a cover built from an odd cycle transversal, and reports the covers of Salvador on graphs that have one. Section~\ref{sec:modulator} proves the bounds for $D\cup X$ and for an ensemble that retains an improvement of this certificate, Section~\ref{sec:layers} proves a conditional bound for the strategy $c_9$ of Salvador, Section~\ref{sec:ugc} states the implication for the Unique Games Conjecture, Section~\ref{sec:data} reports the computed data, and Section~\ref{sec:lean} describes the Lean formalization. In this paper $X$ is part of the construction of $D\cup X$; the data of Section~\ref{sec:data} concern the cover returned by Salvador, which is not given $X$.
 \section{Covering the bipartite remainder and adding the modulator}\label{sec:modulator}
 Let $G$ be a graph and $X$ a set of vertices. A set $S$ \emph{covers $G-X$} when every edge with both ends outside $X$ has an end in $S$; a \emph{minimum cover of $G-X$} is such a set of smallest size.
@@ -71,7 +71,7 @@ The selection property gives $|T|\le|I|\le|D\cup X|$. The second part of Theorem
 \end{proof}
 The theorem gives a certified extension of an ensemble such as Salvador when an odd cycle transversal is supplied: compute $D$ on $G-X$, include $D\cup X$ (or any local-search improvement of it) among the candidates, and retain the smallest candidate. Other candidates, including $c_9$, can improve the returned cover but are not needed for this bound. This does not claim the bound for the unmodified Salvador package, which is not given $X$.
 
-\subsection{The $c_0$ certificate path in Salvador 0.1.7}
+\subsection{The $c_0$ certificate path in Salvador 0.1.8}
 The implementation receives a graph and an optional vertex set $X$. It first removes loops and isolates, intersects $X$ with the remaining vertices, and verifies by a two-colouring that $G-X$ is bipartite, which also gives the two sides. It then solves $G-X$ with the bipartite routine of $c_9$: the NetworkX minimum maximal matching, at most eight Hopcroft--Karp phases, and K\H{o}nig's alternating-path construction with each side as the top side, keeping the smaller cover $D$. The union of $D$ with $X$ is $c_0=D\cup X$; it is a vertex cover of $G$ for every matching, and $D$ is a minimum vertex cover of $G-X$ when the last phase finds no augmenting path. An invalid supplied $X$ is rejected rather than treated as a certificate.
 
 The validation, colouring, minimum maximal matching, each of the at most eight phases, K\H{o}nig conversion, union and the subsequent non-increasing local refinement take $O(n+m)$ time each, so $c_0$ with a modulator is a linear-time strategy. The final strategy $c_{17}$ refines every candidate without increasing its size and returns the smallest refined candidate. Thus its selected cover is no larger than the refined $c_0$ cover, which is no larger than $c_0$. Theorem~\ref{thm:ensemble} therefore applies directly when the last phase of $c_0$ finds no augmenting path. In the Lean development this implementation contract is named \texttt{IsC0Certificate}; the checked theorem \texttt{c0\_two\_minus\_eps} is exactly the $2-\varepsilon$ consequence of that contract. No claim is made that an algorithm can find a suitably small modulator $X$ in linear time.
@@ -112,6 +112,20 @@ Let $W$ be a set of vertices that covers every edge of $G-X$ that is not in the 
 \begin{proof}
 An edge of $G-(X\cup W)$ is an edge of $G-X$ with no end in $W$, so it is in the first layer. Apply Theorem~\ref{thm:c9} to $X\cup W$, and $|X\cup W|\le|X|+|W|$.
 \end{proof}
+\begin{proposition}[The hypothesis of Lemma~\ref{lem:layer0} can fail with $|X|=1$]\label{prop:fan}
+Let $G$ consist of a path $v_1v_2\cdots v_n$ with $n\ge4$ and a vertex $x$ adjacent to every $v_i$, and let $X=\{x\}$. If the breadth-first colouring starts at $x$ and visits $v_1,\dots,v_n$ in this order, then $\chi(v_i)=1$ for every $i$, so the first layer is the star at $x$, every edge of $G-X$ lies in a later layer, and every set $W$ that covers the edges of $G-X$ has $|W|\ge\lfloor n/2\rfloor$.
+\end{proposition}
+\begin{proof}
+Let $\chi(x)=0$. When $v_1$ is visited, its only coloured neighbour is $x$, so $\chi(v_1)=1$. Suppose $\chi(v_j)=1$ for $j<i$. When $v_i$ is visited its coloured neighbours are $x$, of colour $0$, and possibly $v_{i-1}$, of colour $1$. If $v_{i-1}$ is coloured the two colours tie, and $v_i$ takes the colour opposite to its parent $x$, which is $1$; if it is not, the colour is $1$ as for $v_1$. So all $v_i$ have colour $1$, the edges $v_iv_{i+1}$ are not in the first layer, and a vertex cover of the path has at least $\lfloor n/2\rfloor$ vertices.
+\end{proof}
+The values of $\chi$ follow from the rule of $c_9$; the rest of the statement is formalized in Lean 4 as \texttt{fan\_defect}, with the values of $\chi$ as a hypothesis.
+\begin{proposition}[First layer from a modulator]\label{prop:seeded}
+Let $X$ be a set of vertices such that $G-X$ is bipartite. Let $\chi$ give each vertex outside $X$ the parity of its breadth-first distance to the root of its component of $G-X$, and give the vertices of $X$ any colours, and let the first layer be the set of edges whose ends have different colours under $\chi$. Then $\chi$ is computed in time $O(n+m)$, the first layer contains every edge of $G-X$, and in an exact run that solves the first layer first, with $t$ layers, $|S_t|\le|C|+(t-1)|X|$ for every vertex cover $C$ of $G$.
+\end{proposition}
+\begin{proof}
+Let $uv$ be an edge of $G-X$. The distances of $u$ and $v$ to the root in $G-X$ differ by at most one, and they differ in parity because $G-X$ is bipartite, so $\chi(u)\ne\chi(v)$. Hence $\chi$ agrees with a proper $2$-colouring of $G-X$, and Lemma~\ref{lem:layer0} and Theorem~\ref{thm:c9} give the bound. A breadth-first search of $G-X$ costs $O(n+m)$.
+\end{proof}
+The routine \texttt{bipartite\_layers} of Salvador accepts a modulator and then builds the first layer in this way, and the later layers by the majority colouring. The class of Proposition~\ref{prop:seeded} is the class of all pairs $(G,X)$ with $G-X$ bipartite, the class of the previous sections. The parity colouring is formalized in Lean 4 as \texttt{seeded\_layer0}, which together with Theorem~\ref{thm:c9} gives the bound; the structure of the breadth-first search (a root, a distance, and a neighbour at distance one less) is the cited hypothesis \texttt{BfsStructure}, and \texttt{seeded\_layer0\_of\_bfs} states the consequence.
 Let $T$ be a vertex cover of $G$ and let $R$ be a set of vertices, the \emph{core}. A vertex cover $S$ is \emph{$R$-optimal for $T$} if $S\cap R=T\cap R$ and $|S|\le|S'|$ for every vertex cover $S'$ with $S'\cap R=T\cap R$. This is the exact step of the strategy $c_{12}$: the vertices of the core keep their value in the reference cover and the other vertices are chosen optimally.
 \begin{theorem}[Core-optimal cover]\label{thm:core}
 Let $T$ be a vertex cover of $G$ and $R$ a set of vertices.
@@ -125,6 +139,20 @@ Let $T$ be a vertex cover of $G$ and $R$ a set of vertices.
 \begin{proof}
 (1) $T$ is a vertex cover with $T\cap R=T\cap R$, so the set of sizes of such covers is nonempty; take a cover $S$ of least size in it. (2) The condition $S'\cap\emptyset=T\cap\emptyset$ holds for every cover $S'$. (3) For $v\in S\setminus R$, $S\setminus\{v\}$ has the same intersection with $R$ as $S$ and fewer vertices, so it is not a vertex cover. (4) Follows from (1) and Corollary~\ref{cor:defect}.
 \end{proof}
+\begin{proposition}[Elimination core]\label{prop:elimination}
+Let $G$ have $n$ vertices and $m$ edges, and let $w\ge2$ and $\beta\ge8$. The \emph{bounded elimination} of $G$ repeats the following step: take a vertex $v$ of least degree $d$ in the current graph; if $d>w$, or if the sum of $2^{d+1}$ over the vertices eliminated so far and $v$ exceeds $\beta(n+m)$, stop; otherwise delete $v$ and join its neighbours pairwise. The core $R$ is the set of vertices that are never eliminated (strategy $c_{12}$ uses $w=10$ and $\beta=256$).
+\begin{enumerate}
+\item The bounded elimination and the exact step of Theorem~\ref{thm:core} run in time $O(2^w\,w\,n+m)$, which is linear for fixed $w$.
+\item If $G$ has treewidth at most $2$, then $R=\emptyset$, so the cover $S$ of Theorem~\ref{thm:core} is a minimum vertex cover for every reference cover $T$.
+\item If $v\in T\setminus R$ and every neighbour of $v$ is in $T$, then $|S|\le|T|-1$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) Let $v$ be eliminated with $d$ neighbours in the current graph. The step costs $O(d^2)$ for the new edges and the update of the degrees, so the elimination costs $O(w^2n+n+m)$. The dynamic program gives $v$ a table with $2^{k}$ entries, $k\le d\le w$, one per assignment of the later neighbours that are outside $R$. For each entry it tries the two values of $v$ and reads every message received by $v$. Every eliminated vertex sends exactly one message, with at most $w$ variables, so $v$ receives $c_v$ messages with $\sum_vc_v\le n$, and each read costs $O(w)$. The work at $v$ is $O(\deg v+2^k(1+c_vw))$, which sums to $O(m+2^w\,w\,n)$. The recovery of the values in the reverse order costs $O(wn)$.
+(2) The class of graphs of treewidth at most $2$ is closed under minors, and the deletion of a vertex of degree at most $1$, and the elimination of a vertex of degree $2$ with neighbours $a$ and $b$, are respectively a deletion and the contraction of the edge $va$, followed by the removal of parallel edges. A graph of treewidth at most $2$ has a vertex of degree at most $2$, because it is a subgraph of a chordal graph of clique number at most $3$, which has a simplicial vertex. So at every step the least degree is at most $2\le w$, the step is charged at most $2^3=8$, and the total charge is at most $8n\le\beta(n+m)$. Hence every vertex is eliminated, $R=\emptyset$, and Theorem~\ref{thm:core}(2) applies.
+(3) The set $T\setminus\{v\}$ is a vertex cover, because every edge at $v$ has its other end in $T$, and $(T\setminus\{v\})\cap R=T\cap R$ because $v\notin R$. By the minimality of $S$, $|S|\le|T|-1$.
+\end{proof}
+Part (3) is formalized in Lean 4 as \texttt{core\_optimal\_improves}. Parts (1) and (2) rest on results from the literature, recorded as cited hypotheses in the module \texttt{AlmostBip.CitedResults}: the running time of the bucket elimination with a width cap and the exactness of the elimination on the graphs of treewidth at most $2$~\cite{ArnborgProskurowski1989,Bodlaender1998}; the Lean statement \texttt{exact\_on\_treewidth\_two} proves that an empty core gives a minimum cover.
 \section{Implication for the Unique Games Conjecture}\label{sec:ugc}
 Khot and Regev proved that, under the Unique Games Conjecture (UGC), for every $\varepsilon>0$ there is no polynomial-time $(2-\varepsilon)$-approximation algorithm for vertex cover unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same holds on almost bipartite graphs~\cite{BansalKhot2010}. An OpenAI preprint dated September 2026 claims a proof of UGC~\cite{OpenAIUGC2026}. These three results are cited and are used here only as hypotheses; none of them is proved or formalized in this paper. Let $\mathcal A$ be the class of almost bipartite graphs to which the result of Bansal and Khot applies, and for $\varepsilon>0$ let $\mathcal P_\varepsilon$ be the set of pairs $(G,X)$ with $G-X$ bipartite and $|X|\le(1-\varepsilon)\tau(G)$.
 \begin{theorem}[Witness-aided approximation]\label{thm:witness}
@@ -146,6 +174,43 @@ Let $\varepsilon>0$. If there is a polynomial-time algorithm that, for every gra
 On input $G\in\mathcal A$, run the given algorithm to obtain $X$, so that $(G,X)\in\mathcal P_\varepsilon$, and apply Theorem~\ref{thm:witness}. The second statement follows from the result of Bansal and Khot~\cite{BansalKhot2010}.
 \end{proof}
 Theorem~\ref{thm:witness} and Corollary~\ref{cor:ugc} concern algorithms that receive $X$ as input or compute it; they make no claim for an algorithm that receives only $G$ and returns a cover, such as Salvador without a supplied modulator. The statement of Theorem~\ref{thm:large} is formalized in Lean 4 as \texttt{modulator\_large\_of\_not\_two\_minus\_eps}; the running time in Theorem~\ref{thm:witness} and the hardness results are not formalized.
+\section{When the matching stops short of optimality}\label{sec:capped}
+Salvador computes the cover $D$ of $G-X$ from a matching of $G-X$ obtained by the NetworkX minimum maximal matching and at most $p$ Hopcroft--Karp phases, so that $D$ need not be a minimum cover of $G-X$. This section bounds $D\cup X$ in terms of the matching only. A \emph{matching of $G-X$} is a set of pairwise disjoint edges of $G$ with both ends outside $X$.
+\begin{lemma}[Matching bound]\label{lem:matching}
+If $M$ is a matching of $G-X$ and $C$ is a vertex cover of $G$, then $|M|\le|C\setminus X|\le|C|$.
+\end{lemma}
+\begin{proof}
+Each edge of $M$ has an end in $C$, and both of its ends are outside $X$. Choosing such an end for each edge gives distinct vertices of $C\setminus X$, because the edges of $M$ are disjoint.
+\end{proof}
+\begin{theorem}[Certified ratio]\label{thm:certified}
+Let $M$ be a matching of $G-X$, $D$ a vertex cover of $G-X$ and $\rho\ge0$ with $|D|\le\rho|M|$. For every vertex cover $C$ of $G$, $|D\cup X|\le\rho|C|+|X|$, and if $|X|\le(1-\varepsilon)|C|$ then $|D\cup X|\le(\rho+1-\varepsilon)|C|$. In particular, the same holds for the cover $C_0=D\cup X$ returned by $c_0$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:matching}, $|D|\le\rho|M|\le\rho|C|$, and $|D\cup X|\le|D|+|X|$. The second bound follows by substituting $|X|\le(1-\varepsilon)|C|$.
+\end{proof}
+Let $H=G-X$ be bipartite with sides $T$ (tops) and $B$ (bottoms), and let $M$ be a matching of $H$. Let $T_0$ be the set of tops not covered by $M$. For $j\ge1$ let $B_j$ be the set of bottoms that are adjacent to a vertex of $T_{j-1}$ by an edge not in $M$ and do not belong to $B_1\cup\dots\cup B_{j-1}$, and let $T_j$ be the set of the $M$-mates of the matched vertices of $B_j$.
+\begin{lemma}[Truncated K\H{o}nig cover]\label{lem:truncated}
+Let $k\ge1$ and suppose that $M$ has no augmenting path with at most $2k-1$ edges. For $1\le j\le k$, the set
+\[K_j=(T\setminus(T_0\cup\dots\cup T_j))\cup B_1\cup\dots\cup B_j\cup T_j\]
+is a vertex cover of $H$ with $|K_j|\le|M|+|B_j|$, and $|K_j|\le(1+1/k)|M|\le(1+1/k)\tau(H)$ for some $j\le k$. The sets $K_j$ are computed in time $O(|V(H)|+|E(H)|)$.
+\end{lemma}
+\begin{proof}
+A bottom of $B_j$ is reached from a free top by an alternating path with $2j-1$ edges, so it is matched when $j\le k$. Hence $T_j$ has $|B_j|$ vertices, the sets $B_1,\dots,B_k$ are pairwise disjoint sets of matched bottoms, and the sets $T_0,\dots,T_k$ are pairwise disjoint. Let $tb$ be an edge of $H$. If $t\notin T_0\cup\dots\cup T_j$, then $t\in K_j$. If $t\in T_i$ with $i<j$, then $b$ is the mate of $t$, which lies in $B_i$, or $b\in B_1\cup\dots\cup B_{i+1}$ by the definition of $B_{i+1}$; in both cases $b\in K_j$. If $t\in T_j$, then $t\in K_j$. So $K_j$ is a vertex cover of $H$. Every top outside $T_0\cup\dots\cup T_j$ is matched, and the edge of $M$ at a bottom of $B_i$ has its top in $T_i$; so the edges of $M$ at the vertices of $(T\setminus(T_0\cup\dots\cup T_j))\cup B_1\cup\dots\cup B_j$ are distinct, and $|K_j|\le|M|+|T_j|=|M|+|B_j|$. The disjoint sets $B_1,\dots,B_k$ are matched through distinct edges of $M$, so $|B_1|+\dots+|B_k|\le|M|$ and $|B_j|\le|M|/k$ for some $j$. Finally $|M|\le\tau(H)$, and the sets are found by one breadth-first search from $T_0$.
+\end{proof}
+\begin{theorem}[Capped matching]\label{thm:capped}
+Let $M$ be a matching of $G-X$ with no augmenting path of at most $2k-1$ edges, and let $K$ be the cover of $G-X$ of Lemma~\ref{lem:truncated} with $|K|\le(1+1/k)|M|$. For every vertex cover $C$ of $G$, $|K\cup X|\le(1+1/k)|C|+|X|$, and if $|X|\le(1-\varepsilon)|C|$ then $|K\cup X|\le(2+1/k-\varepsilon)|C|$.
+\end{theorem}
+\begin{proof}
+Apply Theorem~\ref{thm:certified} with $\rho=1+1/k$.
+\end{proof}
+By Hopcroft and Karp~\cite{HopcroftKarp1973}, each phase strictly increases the length of a shortest augmenting path, and these lengths are odd. A maximal matching has no augmenting path with one edge, so after $p$ phases there is no augmenting path with at most $2p+1$ edges, and Theorem~\ref{thm:capped} applies with $k=p+1$. The routine \texttt{bipartite\_cover} of Salvador keeps the smallest cover among the full K\H{o}nig cover and the covers $K_1,\dots,K_{p+1}$, with each side as top; for $p=8$ the bound is $(2+1/9-\varepsilon)|C|$.
+\begin{corollary}[Capped layers]\label{cor:cappedlayers}
+Under the hypotheses of Theorem~\ref{thm:c9}, except that the cover $A_i$ of the residual of the $i$-th layer is only required to satisfy $|A_i|\le\rho\,\tau_i$, where $\tau_i$ is the minimum size of a cover of that residual, $|S_t|\le\rho\,(|C|+(t-1)|X|)$ for every vertex cover $C$ of $G$. In particular, if every layer is solved by the covers of Lemma~\ref{lem:truncated} with $k=p+1$ and $(t-1)|X|\le(1-\varepsilon)|C|$, then $|S_t|\le(1+1/(p+1))(2-\varepsilon)|C|$.
+\end{corollary}
+\begin{proof}
+Following the proof of Theorem~\ref{thm:c9}, $\tau_1\le|C|$ and $\tau_i\le|X|$ for $i\ge2$, so $|S_t|\le\sum_i|A_i|\le\rho(|C|+(t-1)|X|)$. For the last claim, Lemma~\ref{lem:truncated} gives $|A_i|\le(1+1/k)|M_i|\le(1+1/k)\tau_i$ for a matching $M_i$ of the residual.
+\end{proof}
+The statements of Lemma~\ref{lem:matching}, Theorems~\ref{thm:certified} and~\ref{thm:capped} and Corollary~\ref{cor:cappedlayers} are formalized in Lean 4 as \texttt{matching\_le\_cover}, \texttt{certified\_two\_minus\_eps}, \texttt{c0\_output\_certified}, \texttt{truncated\_ratio} and \texttt{c9\_capped}. The covers $K_j$ and the layers $B_j$ of Lemma~\ref{lem:truncated}, with the bound of Hopcroft and Karp, are the cited hypothesis \texttt{TruncatedKonigGuarantee} of the module \texttt{AlmostBip.CitedResults}, and \texttt{capped\_of\_cited} states the consequence.
 \section{Computed data: Salvador on graphs with a known odd cycle transversal}\label{sec:data}
 The script \texttt{car/car\_almost\_bipartite.py} of the Salvador repository~\cite{VegaSalvadorPackage2026} was run with the option \texttt{--max-n 20000} on Salvador $0.1.7$, Python $3.12.3$ and NetworkX $3.7$ on Windows 11, with seed $20261207$. It builds graphs with $n\in\{200,1000,5000,20000\}$ vertices with a known set $X$ such that $G-X$ is bipartite, shuffles the labels and runs the whole ensemble; $X$ is never given to Salvador. The four families are: a random bipartite graph with average degree $3$ or $8$ plus $k$ new vertices, each joined to $2\deg$ random vertices of the bipartite part and to each other with probability $1/2$ (\emph{OCT modulator}); a random bipartite graph plus $q$ random edges inside one side, with $X$ one end of every added edge (\emph{odd-cycle edges}); a random bipartite graph on $(1-\delta)n$ vertices plus $\delta n$ new vertices attached in the same way (\emph{$\delta$-almost-bipartite}); and an independent set $I$ of $(1/2-\delta)n$ vertices, a set $J$ of the other $(1/2+\delta)n$ vertices, random edges between $I$ and $J$ of average degree $6$ and random edges inside $J$ of average degree $d_{\mathrm{in}}$, with $X=J$ (\emph{planted near-half}). Two instances were generated for every setting at $n=200$ and $n=1000$, and one at $n=5000$ and $n=20000$, except the planted near-half family, with one at every size. An instance is skipped when Salvador needs more than $120$ seconds; the two instances of the odd-cycle family with $q=8$ and $n=20000$ were skipped, and $250$ instances were completed.
 The optimum $\tau$ is computed for reference only. When $|X|\le8$ it is computed exactly by trying every independent set $S$ of $G[X]$ as the vertices of $X$ left out of the cover, forcing the neighbours of $S$ into the cover and solving the bipartite remainder by K\H{o}nig's theorem. Otherwise, when $n\le1300$, an integer program (HiGHS, $60$ seconds) is used. The optimum $\tau$ was obtained on $190$ of the $250$ instances: $114$ by enumeration, $73$ by the integer program and three because the linear relaxation equals $|X|+\nu(G-X)$. The planted cover is $|X|+\nu(G-X)$, an upper bound on $\tau$, and $L$ is the larger of the linear relaxation and the dual bound of the integer program, a lower bound on $\tau$.
@@ -305,8 +370,25 @@ All & 251 & 189 & 115 & 78 & 1.0211 & 69 & 401 & 86/86 & 86/86 & 9/9 \\
 \end{tabular}
 \caption{The cover $D\cup X$ returned by $c_0$ with the modulator $X$ supplied, on the instances of Table~\ref{tab:core}. \emph{Exact}: instances in which the Hopcroft--Karp phases of $c_0$ ended with a maximum matching, so that $D$ is a minimum cover of $G-X$; \emph{$\tau$ known}, \emph{Opt.}: instances with the optimum known, and among them those with $|D\cup X|=\tau$; \emph{Impr.}, \emph{Saved}: instances in which the cover of Theorem~\ref{thm:core} with reference $D\cup X$ is smaller than $D\cup X$, and $\sum(|D\cup X|-|S|)$; \emph{Add.}: among the exact instances with $\tau$ known, those with $|D\cup X|\le\tau+|X|$ (Theorem~\ref{thm:additive}); \emph{Ratio}: those with $|D\cup X|\le(1+|X|/|D|)\,\tau$ (Theorem~\ref{thm:ratio}); \emph{Single}: among the instances with $X=\emptyset$ and $G$ bipartite, those in which the natural order has $|X|+\nu(G-X)$ vertices (Corollary~\ref{cor:c9exact}).}\label{tab:c0core}
 \end{table}
+The script \texttt{car/car\_truncated\_konig.py} runs the routine \texttt{bipartite\_cover} on $G-X$ for the instances of Table~\ref{tab:data}, with $p\in\{0,1,2,4,8\}$ Hopcroft--Karp phases after the NetworkX minimum maximal matching. In Table~\ref{tab:truncated}, the returned set $D$ is a vertex cover of $G-X$ on all $252$ instances and for every $p$, and $(p+1)|D|\le(p+2)|M|$ holds on all $252$ instances and for every $p$, where $M$ is the matching at the end of the phases (Lemma~\ref{lem:truncated} with $k=p+1$). With $p=8$, $|D|\le1.0181\,|M|$ on all instances and $|D|\le1.0090\,\nu(G-X)$.
+\begin{table}[h]
+\centering
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rrrrrrrr}
+$p$ & Inst. & Valid & Bound & $\max|D|/|M|$ & $\max|D|/\nu$ & Exact & Cut \\
+\hline
+0 & 252 & 252 & 252 & 1.2817 & 1.0617 & 36 & 0 \\
+1 & 252 & 252 & 252 & 1.1538 & 1.0617 & 38 & 0 \\
+2 & 252 & 252 & 252 & 1.1190 & 1.0617 & 60 & 1 \\
+4 & 252 & 252 & 252 & 1.0426 & 1.0138 & 135 & 3 \\
+8 & 252 & 252 & 252 & 1.0181 & 1.0090 & 185 & 2 \\
+\hline
+\end{tabular}
+\caption{The cover $D$ of $G-X$ computed by \texttt{bipartite\_cover} with $p$ phases. \emph{Valid}: $D$ covers $G-X$; \emph{Bound}: $(p+1)|D|\le(p+2)|M|$; $\nu$ is the size of a maximum matching of $G-X$; \emph{Exact}: instances in which the phases ended with no augmenting path, so that $D$ is a minimum cover of $G-X$; \emph{Cut}: instances in which a truncated cover $K_j$ with $j\ge1$ was the smallest.}\label{tab:truncated}
+\end{table}
+The script \texttt{car/car\_seeded\_layers.py} runs the layers of every component in the natural order, solved by \texttt{bipartite\_cover} with $8$ phases, on the same $252$ instances, with the modulator $X$ supplied (first layer from the parity of the breadth-first distance in $G-X$, Proposition~\ref{prop:seeded}) and without it (majority colouring). The cover is a vertex cover of $G$ on all $252$ instances in both cases. With $X$ supplied, the first layer contains every edge of $G-X$ on all $252$ instances; with the majority colouring, on $104$ instances, and up to $22{,}335$ edges of $G-X$ are missing from the first layer. Every bipartite solve ended with a maximum matching on $192$ instances, and on these the bound $|S|\le|X|+\nu(G-X)+(t-1)|X|$ of Theorem~\ref{thm:c9}, with the cover $D\cup X$ of $G$ in place of $C$, holds on all $192$.
 \section{Lean formalization}\label{sec:lean}
-The Lean 4 development in the GitHub repository \texttt{frankvegadelgado/perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction} and \ref{lem:lower} and Theorems~\ref{thm:additive}, \ref{thm:ratio} and \ref{thm:c9}, Lemmas~\ref{lem:c9valid} and \ref{lem:layer0} and Corollaries~\ref{cor:c9eps}, \ref{cor:c9exact} and \ref{cor:defect} and Theorem~\ref{thm:core}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has five modules.
+The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction} and \ref{lem:lower} and Theorems~\ref{thm:additive}, \ref{thm:ratio} and \ref{thm:c9}, Lemma~\ref{lem:matching} and Theorems~\ref{thm:certified} and \ref{thm:capped}, Lemmas~\ref{lem:c9valid} and \ref{lem:layer0} and Corollaries~\ref{cor:c9eps}, \ref{cor:c9exact}, \ref{cor:defect} and~\ref{cor:cappedlayers} and Theorem~\ref{thm:core}, and the Lean parts of Propositions~\ref{prop:fan},~\ref{prop:seeded} and~\ref{prop:elimination}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has seven modules.
 \begin{itemize}
 \item \texttt{AlmostBip.Basic} defines:
 \begin{itemize}
@@ -318,8 +400,6 @@ The Lean 4 development in the GitHub repository \texttt{frankvegadelgado/perfect
 \item \texttt{AlmostBip.Modulator} contains:
 \begin{itemize}
 \item \texttt{cover\_union};
-\item \texttt{restrict\_cover};
-\item \texttt{lower\_bound\_outside};
 \item \texttt{additive\_bound};
 \item \texttt{ratio\_bound\_cert};
 \item \texttt{two\_minus\_eps};
@@ -342,7 +422,23 @@ The Lean 4 development in the GitHub repository \texttt{frankvegadelgado/perfect
 \item \texttt{KonigGuarantee}, the cited guarantee that the bipartite routine returns a minimum cover of a layer whose last Hopcroft--Karp phase finds no augmenting path~\cite{Konig1931,HopcroftKarp1973,VegaSalvador2026};
 \item \texttt{LayerZeroAgreement}, the hypothesis that the first layer contains every edge of $G-X$;
 \item \texttt{HasColouring}, \texttt{run\_weaken} and \texttt{layerZeroAgreement\_of\_colouring};
-\item \texttt{c9\_almost\_bip\_cited}, Theorem~\ref{thm:c9} from these two hypotheses.
+\item \texttt{c9\_almost\_bip\_cited}, Theorem~\ref{thm:c9} from these two hypotheses;
+\item \texttt{TruncatedKonigGuarantee}, \texttt{capped\_of\_cited}, the cited truncated K\H{o}nig covers and their consequence~\cite{Konig1931,HopcroftKarp1973};
+\item \texttt{BfsStructure}, \texttt{seeded\_layer0\_of\_bfs}, the cited structure of a breadth-first search and its consequence;
+\item \texttt{exact\_on\_treewidth\_two}, the cited exactness of the elimination on graphs of treewidth at most $2$~\cite{ArnborgProskurowski1989,Bodlaender1998}.
+\end{itemize}
+\item \texttt{AlmostBip.Certified} contains:
+\begin{itemize}
+\item \texttt{IsMatchingOutside}, \texttt{matching\_le\_cover}, Lemma~\ref{lem:matching};
+\item \texttt{certified\_ratio}, \texttt{certified\_two\_minus\_eps}, \texttt{c0\_output\_certified}, Theorem~\ref{thm:certified};
+\item \texttt{exists\_small\_layer}, \texttt{truncated\_ratio}, Theorem~\ref{thm:capped}.
+\end{itemize}
+\item \texttt{AlmostBip.Structure} contains:
+\begin{itemize}
+\item \texttt{IsCappedCoverPairs}, \texttt{run\_card\_le\_capped}, \texttt{c9\_capped}, Corollary~\ref{cor:cappedlayers};
+\item \texttt{seeded\_proper}, \texttt{seeded\_layer0}, Proposition~\ref{prop:seeded};
+\item \texttt{fan\_defect}, Proposition~\ref{prop:fan};
+\item \texttt{core\_optimal\_improves}, Proposition~\ref{prop:elimination}(3).
 \end{itemize}
 \item \texttt{AlmostBip.CoreOptimal} contains:
 \begin{itemize}
@@ -363,12 +459,24 @@ The statements compared by the Lean comparator are:
 \item \texttt{c9\_almost\_bip};
 \item \texttt{c9\_exact\_single\_layer};
 \item \texttt{layer0\_contains};
-\item \texttt{c9\_core\_optimal}.
+\item \texttt{c9\_core\_optimal};
+\item \texttt{c0\_output\_cover};
+\item \texttt{c0\_two\_minus\_eps};
+\item \texttt{two\_minus\_eps\_of\_ensemble\_choice};
+\item \texttt{c9\_two\_minus\_eps};
+\item \texttt{c9\_defect};
+\item \texttt{certified\_two\_minus\_eps};
+\item \texttt{c0\_output\_certified};
+\item \texttt{truncated\_ratio};
+\item \texttt{c9\_capped};
+\item \texttt{seeded\_layer0};
+\item \texttt{fan\_defect};
+\item \texttt{core\_optimal\_improves}.
 \end{itemize}
 The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
-Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times, the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), and the data of Section~\ref{sec:data}.
+Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times (the elimination and the algorithm of Salvador are cited), the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), and the data of Section~\ref{sec:data}.
 \section*{Acknowledgments}
 The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI tool used in this work. The author used Claude Sonnet 5.5 to assist in deriving the proofs, in writing the Lean 4 formalization, and in preparing this manuscript. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
-\bibliographystyle{plainurl}
+\bibliographystyle{amsplain}
 \bibliography{biblio}
 \end{document}

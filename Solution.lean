@@ -90,25 +90,9 @@ theorem c9_core_optimal {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X W R :
       S.card ≤ T.card ∧ S.card ≤ C.card + Rest.length * (X.card + W.card) := by
   exact AlmostBip.c9_core_optimal G X W R B0 Rest hB0 hRest hW hall hrun hC
 
-theorem restrict_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X C : Finset V)
-    (hC : IsCover G C) : CoversOutside G X (C \ X) := by
-  exact AlmostBip.restrict_cover G X C hC
-
-theorem lower_bound_outside {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C : Finset V)
-    (hD : IsMinCoverOutside G X D) (hC : IsCover G C) : D.card ≤ C.card := by
-  exact AlmostBip.lower_bound_outside G X D C hD hC
-
-theorem c0_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C0 : Finset V)
-    (h0 : IsC0Certificate G X D C0) : IsCover G C0 := by
-  exact AlmostBip.c0_cover G X D C0 h0
-
 theorem c0_output_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C0 : Finset V)
     (h0 : IsC0Output G X D C0) : IsCover G C0 := by
   exact AlmostBip.c0_output_cover G X D C0 h0
-
-theorem c0_output_of_certificate {V : Type*} [DecidableEq V] (G : SimpleGraph V)
-    (X D C0 : Finset V) (h0 : IsC0Certificate G X D C0) : IsC0Output G X D C0 := by
-  exact AlmostBip.IsC0Certificate.toOutput h0
 
 theorem c9_two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X : Finset V)
     (B0 : Finset (V × V)) (Rest : List (Finset (V × V))) {T C : Finset V} (ε : ℚ)
@@ -127,16 +111,62 @@ theorem c9_defect {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X W : Finset 
     T.card ≤ C.card + Rest.length * (X.card + W.card) := by
   exact AlmostBip.c9_defect G X W B0 Rest hB0 hRest hW hrun hC
 
-theorem exists_core_optimal {V : Type*} (G : SimpleGraph V) (R Cref : Finset V)
-    (h : IsCover G Cref) : ∃ S, IsCoreOptimal G R Cref S ∧ S.card ≤ Cref.card := by
-  exact AlmostBip.exists_core_optimal G R Cref h
+theorem certified_two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V)
+    (X D C : Finset V) (M : Finset (V × V)) (ρ ε : ℚ) (hρ : 0 ≤ ρ)
+    (hM : IsMatchingOutside G X M) (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (((D ∪ X).card : ℕ) : ℚ) ≤ (ρ + 1 - ε) * C.card := by
+  exact AlmostBip.certified_two_minus_eps G X D C M ρ ε hρ hM hDM hC hX
 
-theorem core_optimal_empty {V : Type*} {G : SimpleGraph V} {Cref S : Finset V}
-    (h : IsCoreOptimal G ∅ Cref S) : ∀ C : Finset V, IsCover G C → S.card ≤ C.card := by
-  exact AlmostBip.core_optimal_empty h
+theorem c0_output_certified {V : Type*} [DecidableEq V] (G : SimpleGraph V)
+    (X D C0 C : Finset V) (M : Finset (V × V)) (ρ : ℚ) (hρ : 0 ≤ ρ)
+    (h0 : IsC0Output G X D C0) (hM : IsMatchingOutside G X M)
+    (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C) :
+    (C0.card : ℚ) ≤ ρ * C.card + X.card := by
+  exact AlmostBip.c0_output_certified G X D C0 C M ρ hρ h0 hM hDM hC
 
-theorem core_optimal_erase {V : Type*} [DecidableEq V] {G : SimpleGraph V} {R Cref S : Finset V}
-    (h : IsCoreOptimal G R Cref S) : ∀ v ∈ S, v ∉ R → ¬ IsCover G (S.erase v) := by
-  exact AlmostBip.core_optimal_erase h
+theorem truncated_ratio {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X C : Finset V)
+    (M : Finset (V × V)) (k : ℕ) (hk : 0 < k) (D B : ℕ → Finset V) (ε : ℚ)
+    (hM : IsMatchingOutside G X M)
+    (hcov : ∀ j ∈ Finset.Icc 1 k, CoversOutside G X (D j))
+    (hsize : ∀ j ∈ Finset.Icc 1 k, (D j).card ≤ M.card + (B j).card)
+    (hsum : ∑ j ∈ Finset.Icc 1 k, (B j).card ≤ M.card) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    ∃ j ∈ Finset.Icc 1 k, CoversOutside G X (D j) ∧
+      (((D j ∪ X).card : ℕ) : ℚ) ≤ (1 + 1 / (k : ℚ) + 1 - ε) * C.card := by
+  exact AlmostBip.truncated_ratio G X C M k hk D B ε hM hcov hsize hsum hC hX
+
+theorem c9_capped {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X : Finset V)
+    (B0 : Finset (V × V)) (Rest : List (Finset (V × V))) {T C : Finset V} (ρ : ℚ)
+    (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
+    (hcont : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
+    (hrun : Run (IsCappedCoverPairs ρ) ∅ (B0 :: Rest) T) (hC : IsCover G C) :
+    (T.card : ℚ) ≤ ρ * (C.card + (Rest.length : ℚ) * X.card) := by
+  exact AlmostBip.c9_capped G X B0 Rest ρ hB0 hRest hcont hrun hC
+
+theorem seeded_layer0 {V : Type*} (G : SimpleGraph V) (X : Finset V) (c : V → Bool)
+    (r : V → V) (d : V → ℕ) (χ : V → Bool) (B0 : Finset (V × V))
+    (hB0 : ∀ p, p ∈ B0 ↔ G.Adj p.1 p.2 ∧ χ p.1 ≠ χ p.2)
+    (hχ : ∀ v, v ∉ X → χ v = decide (d v % 2 = 1))
+    (hc : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → c u ≠ c v)
+    (hroot : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → r u = r v)
+    (hd0 : ∀ v, v ∉ X → d v = 0 → v = r v)
+    (hpar : ∀ v, v ∉ X → d v ≠ 0 → ∃ u, u ∉ X ∧ G.Adj u v ∧ d u + 1 = d v ∧ r u = r v) :
+    IsLayer G B0 ∧ ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∈ B0 ∨ (v, u) ∈ B0 := by
+  exact AlmostBip.seeded_layer0 G X c r d χ B0 hB0 hχ hc hroot hd0 hpar
+
+theorem fan_defect {V : Type*} (G : SimpleGraph V) (v : ℕ → V) (n : ℕ) (χ : V → Bool)
+    (B0 : Finset (V × V)) (hinj : Function.Injective v)
+    (_hpath : ∀ i, i + 1 < n → G.Adj (v i) (v (i + 1)))
+    (hχ : ∀ i, i < n → χ (v i) = true)
+    (hB0 : ∀ p, p ∈ B0 ↔ G.Adj p.1 p.2 ∧ χ p.1 ≠ χ p.2) :
+    (∀ i, i + 1 < n → (v i, v (i + 1)) ∉ B0 ∧ (v (i + 1), v i) ∉ B0) ∧
+    ∀ W : Finset V, (∀ i, i + 1 < n → v i ∈ W ∨ v (i + 1) ∈ W) → n / 2 ≤ W.card := by
+  exact AlmostBip.fan_defect G v n χ B0 hinj _hpath hχ hB0
+
+theorem core_optimal_improves {V : Type*} [DecidableEq V] (G : SimpleGraph V)
+    (R T S : Finset V) (hS : IsCoreOptimal G R T S) (v : V) (hv : v ∈ T) (hvR : v ∉ R)
+    (hN : ∀ u, G.Adj v u → u ∈ T) (hT : IsCover G T) : S.card + 1 ≤ T.card := by
+  exact AlmostBip.core_optimal_improves G R T S hS v hv hvR hN hT
 
 end AlmostBip.Public

@@ -1,7 +1,7 @@
 version: v0.5
 project:
   name: "Salvador on almost-bipartite graphs"
-  description: "Lean 4 formalization of the paper 'Salvador on almost-bipartite graphs'. For a set X with G - X bipartite and a minimum cover D of G - X, Lean proves that D together with X is a vertex cover of G with at most tau(G) + |X| vertices, with ratio at most 1 + |X|/|D|, and at most (2 - epsilon) tau(G) when |X| <= (1 - epsilon) tau(G). It formalizes Salvador 0.1.7's c0 contract (a bipartite-remainder certificate, minimum when the last Hopcroft-Karp phase finds no augmenting path) and proves that any ensemble result no larger than a locally improved D union X certificate has the same 2 - epsilon bound. The c0 implementation is not formalized; it runs in linear time, O(phases (n + m)). The layered scheme of the Salvador strategy c9 is reproduced: the run returns a vertex cover, and when layer 0 contains G - X and every layer is solved exactly the cover has at most tau + (t - 1)|X| vertices. Koenig's theorem and the computed data are not formalized."
+  description: "Lean 4 formalization of the paper 'Salvador on almost-bipartite graphs'. For a set X with G - X bipartite and a minimum cover D of G - X, Lean proves that D together with X is a vertex cover of G with at most tau(G) + |X| vertices, with ratio at most 1 + |X|/|D|, and at most (2 - epsilon) tau(G) when |X| <= (1 - epsilon) tau(G). It formalizes Salvador 0.1.8's c0 contract (a bipartite-remainder certificate, minimum when the last Hopcroft-Karp phase finds no augmenting path) and proves that any ensemble result no larger than a locally improved D union X certificate has the same 2 - epsilon bound. The c0 implementation is not formalized; it runs in linear time, O(phases (n + m)). The layered scheme of the Salvador strategy c9 is reproduced: the run returns a vertex cover, and when layer 0 contains G - X and every layer is solved exactly the cover has at most tau + (t - 1)|X| vertices. Koenig's theorem and the computed data are not formalized."
   authors:
     - name: "Frank Vega"
       orcid: "0000-0001-8210-4126"
@@ -55,7 +55,7 @@ main_result:
   name: additive_bound
   paper_theorem: thm:additive
   statement: For a finite simple graph G, a set X of vertices, a minimum cover D of G - X (a set of smallest size such that every edge with both ends outside X has an end in D) and any vertex cover C of G, D together with X is a vertex cover of G and |D union X| <= |C| + |X|. Also ratio_bound_cert (|D union X| <= (1 + |X|/|D|)|C| when |D| > 0), two_minus_eps (|X| <= (1 - epsilon)|C| gives |D union X| <= (2 - epsilon)|C|) 
-  lean_modules: [AlmostBip.Modulator, AlmostBip.Layers, AlmostBip.CoreOptimal, AlmostBip.CitedResults, AlmostBip.Basic]
+  lean_modules: [AlmostBip.Modulator, AlmostBip.Layers, AlmostBip.CoreOptimal, AlmostBip.Certified, AlmostBip.Structure, AlmostBip.CitedResults, AlmostBip.Basic]
   cited_not_formalized: [Koenig's theorem and the Hopcroft-Karp algorithm, Unique Games hardness of vertex cover within 2 - epsilon (Khot-Regev) and for almost-bipartite graphs (Bansal-Khot), the Salvador algorithm (Vega)]
 
 modules:
@@ -84,8 +84,18 @@ modules:
     status: formalized
     notes: "c9_defect (layer 0 missing edges covered by W), AgreeOn, IsCoreOptimal (the exact step of c12 with the core fixed from a reference cover), exists_core_optimal, core_optimal_empty, core_optimal_erase and c9_core_optimal; measured by car/car_c9_core_optimal.py of the Salvador repository on 251 instances (all checks hold, the core is not empty on any instance)."
 
+  - name: AlmostBip.Certified
+    path: AlmostBip/Certified.lean
+    status: formalized
+    notes: "IsMatchingOutside, matching_le_cover, certified_ratio, certified_two_minus_eps, c0_output_certified (a cover D of G - X with |D| <= rho|M| gives |D u X| <= rho|C| + |X|), exists_small_layer and truncated_ratio (covers K_j with |K_j| <= |M| + |B_j| give (2 + 1/k - eps)|C|). The construction of the layers and the Hopcroft-Karp bound are the cited hypothesis TruncatedKonigGuarantee."
+
+  - name: AlmostBip.Structure
+    path: AlmostBip/Structure.lean
+    status: formalized
+    notes: "IsCappedCoverPairs, run_card_le_capped, c9_capped (a routine within rho of optimal on every layer gives |T| <= rho(tau + (t-1)|X|)), seeded_proper, seeded_layer0 (the parity of the breadth-first distance in G - X puts every edge of G - X in layer 0), fan_defect and core_optimal_improves."
+
 unformalized_in_lean:
   - Koenig's theorem, the computation of a minimum cover of a bipartite graph and the running times
-  - The Salvador algorithm and its guarantees; in c9, Koenig's construction, the Hopcroft-Karp phases and the breadth-first majority colouring (the minimum cover of a layer is a hypothesis)
+  - The Salvador algorithm and its guarantees; in c9, Koenig's construction, the Hopcroft-Karp phases, the breadth-first search and the majority colouring (the minimum cover of a layer, the truncated Koenig covers, the structure of the breadth-first search and the exactness of the elimination on graphs of treewidth at most 2 are cited hypotheses)
   - The computed data of Section sec:data and the script car/car_almost_bipartite.py of the Salvador repository
   - The Unique Games Conjecture and the hardness of Khot and Regev
