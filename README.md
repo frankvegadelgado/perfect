@@ -4,7 +4,7 @@ Lean 4 formalization for *Salvador on almost-bipartite graphs* (`doc/paper.tex`)
 
 ## Main result
 
-Let `X` be a set of vertices of a graph `G` and `D` a minimum cover of `G − X` (computable by Kőnig's theorem when `G − X` is bipartite). Then `D ∪ X` is a vertex cover of `G` with `|D ∪ X| ≤ τ(G) + |X|` (`AlmostBip.additive_bound`), with ratio at most `1 + |X|/|D|` (`ratio_bound_cert`), and at most `2 − ε` when `|X| ≤ (1 − ε) τ(G)` (`two_minus_eps`). The paper also reports the covers returned by Salvador 0.1.6 on 250 graphs with a known odd cycle transversal.
+Let `X` be a set of vertices of a graph `G` and `D` a minimum cover of `G − X` (computable by Kőnig's theorem when `G − X` is bipartite). Then `D ∪ X` is a vertex cover of `G` with `|D ∪ X| ≤ τ(G) + |X|` (`AlmostBip.additive_bound`), with ratio at most `1 + |X|/|D|` (`ratio_bound_cert`), and at most `2 − ε` when `|X| ≤ (1 − ε) τ(G)` (`two_minus_eps`). `AlmostBip.Layers` reproduces the layered scheme of the Salvador strategy `c9`: if the first layer contains every edge of `G − X` and every layer is solved exactly, the cover has at most `τ(G) + (t − 1)|X|` vertices for `t` layers (`c9_almost_bip`), and it is a minimum cover when `G` is a single layer (`c9_exact_single_layer`). `AlmostBip.CoreOptimal` adds `c9_defect` (the bound with `X ∪ W` when `W` covers the edges of `G − X` missing from layer 0) and the core-optimal cover of the `c12` step applied to the cover of `c9` (`c9_core_optimal`: a cover no larger than the cover of `c9`, optimal among the covers that agree with it on the core, with no removable vertex outside the core; measured by `car/car_c9_core_optimal.py`). `CitedResults` states the two hypotheses explicitly: the exact solve of a bipartite layer (cited: Kőnig, Hopcroft–Karp) and the position of `G − X` in layer 0 (measured by `car/car_c9_agreement.py`: 99 of 250 instances, not proved). The paper also reports the covers returned by Salvador 0.1.6 on 250 graphs with a known odd cycle transversal.
 
 ## References
 
@@ -20,7 +20,7 @@ Let `X` be a set of vertices of a graph `G` and `D` a minimum cover of `G − X`
 | `doc/biblio.bib` | References. |
 | `doc/formalization.md` | What Lean proves, what is cited, what is not formalized. |
 | `formalization.yaml` | Module inventory. |
-| `AlmostBip/` | Lean 4 modules `Basic`, `Modulator`. |
+| `AlmostBip/` | Lean 4 modules `Basic`, `Modulator`, `Layers`, `CoreOptimal`, `CitedResults`. |
 | `Challenge.lean`, `Solution.lean`, `comparator.json` | The statements compared by `lake comparator`. |
 | `scripts/` | `check-lean-sources.py`, `verify-comparator.sh`. |
 

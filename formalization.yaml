@@ -1,7 +1,7 @@
 version: v0.5
 project:
   name: "Salvador on almost-bipartite graphs"
-  description: "Lean 4 formalization of the paper 'Salvador on almost-bipartite graphs'. For a set X with G - X bipartite and a minimum cover D of G - X, Lean proves that D together with X is a vertex cover of G with at most tau(G) + |X| vertices, with ratio at most 1 + |X|/|D|, and at most (2 - epsilon) tau(G) when |X| <= (1 - epsilon) tau(G).  The Salvador algorithm, Koenig's theorem and the computed data are not formalized."
+  description: "Lean 4 formalization of the paper 'Salvador on almost-bipartite graphs'. For a set X with G - X bipartite and a minimum cover D of G - X, Lean proves that D together with X is a vertex cover of G with at most tau(G) + |X| vertices, with ratio at most 1 + |X|/|D|, and at most (2 - epsilon) tau(G) when |X| <= (1 - epsilon) tau(G).  The layered scheme of the Salvador strategy c9 is reproduced: the run returns a vertex cover, and when layer 0 contains G - X and every layer is solved exactly the cover has at most tau + (t - 1)|X| vertices. The Salvador algorithm itself, Koenig's theorem and the computed data are not formalized."
   authors:
     - name: "Frank Vega"
       orcid: "0000-0001-8210-4126"
@@ -55,7 +55,7 @@ main_result:
   name: additive_bound
   paper_theorem: thm:additive
   statement: For a finite simple graph G, a set X of vertices, a minimum cover D of G - X (a set of smallest size such that every edge with both ends outside X has an end in D) and any vertex cover C of G, D together with X is a vertex cover of G and |D union X| <= |C| + |X|. Also ratio_bound_cert (|D union X| <= (1 + |X|/|D|)|C| when |D| > 0), two_minus_eps (|X| <= (1 - epsilon)|C| gives |D union X| <= (2 - epsilon)|C|) 
-  lean_modules: [AlmostBip.Modulator, AlmostBip.Basic]
+  lean_modules: [AlmostBip.Modulator, AlmostBip.Layers, AlmostBip.CoreOptimal, AlmostBip.CitedResults, AlmostBip.Basic]
   cited_not_formalized: [Koenig's theorem and the Hopcroft-Karp algorithm, Unique Games hardness of vertex cover within 2 - epsilon (Khot-Regev) and for almost-bipartite graphs (Bansal-Khot), the Salvador algorithm (Vega)]
 
 modules:
@@ -69,8 +69,23 @@ modules:
     status: formalized
     notes: "cover_union, restrict_cover, lower_bound_outside, additive_bound, ratio_bound_cert and two_minus_eps."
 
+  - name: AlmostBip.Layers
+    path: AlmostBip/Layers.lean
+    status: formalized
+    notes: "The layered scheme of the Salvador strategy c9: IsEdgeSet, IsLayer, CoversPairs, IsMinCoverPairs, residual, Run, run_cover, run_card_le, c9_almost_bip, c9_two_minus_eps, c9_exact_single_layer and layer0_contains."
+
+  - name: AlmostBip.CitedResults
+    path: AlmostBip/CitedResults.lean
+    status: axiomatized_as_hypotheses
+    notes: "Explicit hypotheses of the layer theorems: KonigGuarantee (cited: Koenig 1931, Hopcroft-Karp 1973, Proposition 5.21 (iii) of the Salvador paper) and LayerZeroAgreement (measured by car/car_c9_agreement.py of the Salvador repository; layer 0 holds every edge of G - X on 99 of 250 instances, both hypotheses on 83, and the bound holds on all 83, not proved), with HasColouring, run_weaken, layerZeroAgreement_of_colouring and c9_almost_bip_cited."
+
+  - name: AlmostBip.CoreOptimal
+    path: AlmostBip/CoreOptimal.lean
+    status: formalized
+    notes: "c9_defect (layer 0 missing edges covered by W), AgreeOn, IsCoreOptimal (the exact step of c12 with the core fixed from a reference cover), exists_core_optimal, core_optimal_empty, core_optimal_erase and c9_core_optimal; measured by car/car_c9_core_optimal.py of the Salvador repository on 251 instances (all checks hold, the core is not empty on any instance)."
+
 unformalized_in_lean:
   - Koenig's theorem, the computation of a minimum cover of a bipartite graph and the running times
-  - The Salvador algorithm, its strategies and its guarantees
+  - The Salvador algorithm and its guarantees; in c9, Koenig's construction, the Hopcroft-Karp phases and the breadth-first majority colouring (the minimum cover of a layer is a hypothesis)
   - The computed data of Section sec:data and the script car/car_almost_bipartite.py of the Salvador repository
   - The Unique Games Conjecture and the hardness of Khot and Regev
