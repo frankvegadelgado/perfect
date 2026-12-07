@@ -1,0 +1,88 @@
+version: v0.4
+project:
+  name: "An edge gadget relating minimum vertex cover and minimum independent dominating set"
+  description: "Lean 4 formalization of the paper 'An edge gadget relating minimum vertex cover and minimum independent dominating set'. Replacing every edge of a graph H by a gadget of six vertices and eight edges gives the graph h(H). The compared results are: every independent dominating set D of h(H) decodes to a vertex cover of H with |C_D| + 2|E(H)| <= |D|; for H without isolated vertices every vertex cover C gives an independent dominating set of h(H) with |C| + 2|E(H)| vertices; the identity i(h(H)) = tau(H) + 2|E(H)|; and the ratio transfer: |D| <= i(h(H)) + (1 - theta) tau(H) gives a vertex cover of size at most (2 - theta) tau(H). The Unique Games hardness of vertex cover (Khot-Regev, Austrin-Khot-Safra) and the proof of the Unique Games Conjecture reported by the OpenAI Math Team are cited, not reproved."
+  authors:
+    - name: "Frank Vega"
+      orcid: "0000-0001-8210-4126"
+      email: "vega.frank@gmail.com"
+      affiliation: "Information Physics Institute"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - name: "Frank Vega"
+      github: "frankvegadelgado"
+      email: "vega.frank@gmail.com"
+
+classification:
+  arxiv: ["cs.DS", "cs.CC"]
+  msc: ["05C69", "68Q25", "68W25"]
+
+paper: paper.tex
+lean_toolchain_file: lean-toolchain
+
+sources:
+  - title: "An edge gadget relating minimum vertex cover and minimum independent dominating set"
+    type: manuscript
+    relationship: formalizes
+    authors: ["Frank Vega"]
+  - title: "The Siriaisa Algorithm for Minimum Independent Dominating Set"
+    relationship: background
+    authors: ["Frank Vega"]
+  - title: "Approximation hardness of dominating set problems in bounded degree graphs"
+    relationship: background
+    authors: ["Miroslav Chlebik", "Janka Chlebikova"]
+  - title: "Vertex cover might be hard to approximate to within 2 - epsilon"
+    relationship: background
+    authors: ["Subhash Khot", "Oded Regev"]
+  - title: "Inapproximability of Vertex Cover and Independent Set in Bounded Degree Graphs"
+    relationship: background
+    authors: ["Per Austrin", "Subhash Khot", "Muli Safra"]
+
+automation:
+  methods:
+    - method: manual
+      notes: "The author states the theorems, writes and edits the paper (with the AI assistance described below), and reviews the formal statements in Challenge.lean."
+    - method: other
+      notes: "Claude (Anthropic) assisted in deriving the proofs, in writing the Lean 4 formalization and in preparing the manuscript; the author reviewed and edited the AI-assisted content. The Lean proofs are checked by the Lean kernel via lake build, and lake comparator verifies Solution.lean against Challenge.lean in GitHub Actions. The fuller account is in the Acknowledgments of the pinned manuscript (doc/paper.tex)."
+
+review:
+  status: "self-assessed"
+  notes: "Checked by the author alone, not independently reviewed. The author reviewed the formal statements in Challenge.lean, the manuscript and the AI-assisted content, as the manuscript states. The mechanical basis is the Lean kernel check (lake build) and the Comparator run of Solution.lean against Challenge.lean in GitHub Actions."
+
+repository:
+  role: substantive-development
+
+related_formalizations: []
+
+main_result:
+  name: vc_ids_identity
+  paper_theorem: prop:identity
+  statement: For a finite simple graph H without isolated vertices, let h(H) replace every edge uv of H by the gadget with six new vertices a, b, c, d, x, y and the edges ua, ab, bc, cd, dv, bx, xy, yc. A minimum independent dominating set of h(H) has exactly tau(H) + 2|E(H)| vertices, where tau(H) is the minimum vertex cover size of H; every independent dominating set D of h(H) decodes to a vertex cover of H with at most |D| - 2|E(H)| vertices (vc_decode), and |D| <= i(h(H)) + (1 - theta) tau(H) gives a vertex cover of size at most (2 - theta) tau(H) (vc_decode_ratio).
+  lean_modules: [PerfectMIS.Bridge, PerfectMIS.Reduction, PerfectMIS.Gadget, PerfectMIS.Basic]
+  cited_not_formalized: [Unique Games hardness of vertex cover within 2 - epsilon (Khot-Regev), bounded-degree hardness of vertex cover (Austrin-Khot-Safra), the Unique Games Conjecture and the proof reported by the OpenAI Math Team]
+
+modules:
+  - name: PerfectMIS.Basic
+    path: PerfectMIS/Basic.lean
+    status: formalized
+    notes: "Independent sets, dominating sets, independent dominating sets, vertex covers of a simple graph and of an edge system."
+
+  - name: PerfectMIS.Gadget
+    path: PerfectMIS/Gadget.lean
+    status: formalized
+    notes: "The six gadget vertices, the graph h(H) on V + (E x Gad) for an edge system, and its adjacency lemmas."
+
+  - name: PerfectMIS.Reduction
+    path: PerfectMIS/Reduction.lean
+    status: formalized
+    notes: "The gadget counting lemma, the decoding of an independent dominating set into a vertex cover, the independent dominating set built from a vertex cover, the identity i(h(H)) = tau(H) + 2|E| and the ratio transfer, for an edge system."
+
+  - name: PerfectMIS.Bridge
+    path: PerfectMIS/Bridge.lean
+    status: formalized
+    notes: "The edge system of a simple graph H (a choice of ends of every edge), vertex covers of the edge system are the vertex covers of H, and the theorems vc_exists_ids, vc_decode, vc_ids_identity and vc_decode_ratio for H."
+
+unformalized_in_lean:
+  - The size and degree counts of h(H) (|V(H)| + 6m vertices, 8m edges, maximum degree max(Delta(H), 3)), the polynomial size of h(H) and the linear time of the decoding
+  - The conclusion P = NP of Theorem thm:conditional and Corollary cor:ugc, and Corollary cor:bounded (implications between complexity statements)
+  - The Unique Games Conjecture, its hardness thresholds for vertex cover, and the proof of the conjecture reported by the OpenAI Math Team

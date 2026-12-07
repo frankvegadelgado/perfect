@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "PerfectMIS.Public.vc_exists_ids",
+    "PerfectMIS.Public.vc_decode",
+    "PerfectMIS.Public.vc_ids_identity",
+    "PerfectMIS.Public.vc_decode_ratio"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
