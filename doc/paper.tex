@@ -19,13 +19,13 @@
 \raggedbottom
 \begin{document}
 \begin{abstract}
-Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. We report the covers returned by Salvador version 0.1.6 on 250 graphs with $200$ to $20000$ vertices that are bipartite after the removal of a known set $X$: the optimum is known on 189 of them and the cover is optimal on 182, with largest ratio $1.0038$.
+Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. Salvador version 0.1.7 implements this as the optional certificate strategy $c_0$: it validates $X$, solves the bipartite remainder exactly by matching and K\H{o}nig's theorem, and lets the final ensemble retain any no-larger refinement. This certificate path is polynomial, not linear, because the exact matching step has Hopcroft--Karp complexity $O(m\sqrt n)$.
 \end{abstract}
 \maketitle
 \section{Introduction}
 All graphs are finite and simple. A set $C$ of vertices of a graph $G$ is a vertex cover if every edge has an end in $C$, and $\tau(G)$ is the smallest size of a vertex cover. A set $X$ of vertices is an odd cycle transversal of $G$ when $G-X$ is bipartite. By K\H{o}nig's theorem~\cite{Konig1931} a minimum vertex cover of a bipartite graph has as many vertices as a maximum matching, and it is found in polynomial time, for instance by the algorithm of Hopcroft and Karp~\cite{HopcroftKarp1973}.
-Salvador is a linear-time ensemble of seventeen vertex cover strategies $c_1,\dots,c_{17}$ that returns the smallest cover it finds~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Among its strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
-This paper isolates what can be proved about a cover built from an odd cycle transversal, and reports the covers of Salvador on graphs that have one. Section~\ref{sec:modulator} proves the bounds for $D\cup X$, Section~\ref{sec:layers} proves a bound for the strategy $c_9$ of Salvador, Section~\ref{sec:data} reports the computed data, and Section~\ref{sec:lean} describes the Lean formalization. In this paper $X$ is part of the construction of $D\cup X$; the data of Section~\ref{sec:data} concern the cover returned by Salvador, which is not given $X$.
+Salvador has linear-time heuristic strategies $c_1,\dots,c_{17}$ and, in version 0.1.7, an optional certificate strategy $c_0$~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Without a supplied modulator, $c_0$ falls back to the linear maximal-matching cover. With a supplied modulator it computes an exact cover of the bipartite remainder, so the X-aware route is polynomial rather than linear. Among the other strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
+This paper isolates what can be proved about a cover built from an odd cycle transversal, and reports the covers of Salvador on graphs that have one. Section~\ref{sec:modulator} proves the bounds for $D\cup X$ and for an ensemble that retains an improvement of this certificate, Section~\ref{sec:layers} proves a conditional bound for the strategy $c_9$ of Salvador, Section~\ref{sec:data} reports the computed data, and Section~\ref{sec:lean} describes the Lean formalization. In this paper $X$ is part of the construction of $D\cup X$; the data of Section~\ref{sec:data} concern the cover returned by Salvador, which is not given $X$.
 \section{Covering the bipartite remainder and adding the modulator}\label{sec:modulator}
 Let $G$ be a graph and $X$ a set of vertices. A set $S$ \emph{covers $G-X$} when every edge with both ends outside $X$ has an end in $S$; a \emph{minimum cover of $G-X$} is such a set of smallest size.
 \begin{lemma}[Union]\label{lem:union}
@@ -63,6 +63,21 @@ Moreover, if $\varepsilon$ is a rational number and $|X|\le(1-\varepsilon)|C|$, 
 By Lemma~\ref{lem:lower}, $|D|\le|C|$, so $(1+|X|/|D|)|C|\ge(1+|X|/|D|)|D|=|D|+|X|\ge|D\cup X|$. For the second statement, Theorem~\ref{thm:additive} gives $|D\cup X|\le|C|+|X|\le(2-\varepsilon)|C|$.
 \end{proof}
 When $G-X$ is bipartite, $D$ is computed in polynomial time by K\H{o}nig's theorem, so $1+|X|/|D|$ is a ratio that can be read from the data; The bound is below $2$ exactly when $|X|<|D|$.
+\begin{theorem}[Certified ensemble]\label{thm:ensemble}
+Let $I$ be a vertex cover with $|I|\le|D\cup X|$, and let $T$ be the cover selected by an ensemble of candidate covers that includes $I$ and selects a cover no larger than every candidate. If $\varepsilon$ is rational and $|X|\le(1-\varepsilon)|C|$ for a vertex cover $C$, then $|T|\le(2-\varepsilon)|C|$.
+\end{theorem}
+\begin{proof}
+The selection property gives $|T|\le|I|\le|D\cup X|$. The second part of Theorem~\ref{thm:ratio} finishes the proof.
+\end{proof}
+The theorem gives a certified extension of an ensemble such as Salvador when an odd cycle transversal is supplied: compute $D$ on $G-X$, include $D\cup X$ (or any local-search improvement of it) among the candidates, and retain the smallest candidate. Other candidates, including $c_9$, can improve the returned cover but are not needed for this bound. This does not claim the bound for the unmodified Salvador package, which is not given $X$.
+
+\subsection{The $c_0$ certificate path in Salvador 0.1.7}
+The implementation receives a graph and an optional vertex set $X$. It first removes loops and isolates, intersects $X$ with the remaining vertices, and verifies by a breadth-first two-colouring that $G-X$ is bipartite. It then processes every connected component of $G-X$: it constructs a bipartition, computes a maximum matching, and applies K\H{o}nig's alternating-path construction to obtain a minimum vertex cover $D$ of that component. The union of these component covers with $X$ is $c_0=D\cup X$. An invalid supplied $X$ is rejected rather than treated as a certificate.
+
+The validation, components, colouring, K\H{o}nig conversion, union and the subsequent non-increasing local refinement are linear in the input size. The maximum-matching calls dominate: Hopcroft--Karp gives total time $O(m\sqrt n)$ over the components, so $c_0$ with a modulator is not a linear-time strategy. The final strategy $c_{17}$ refines every candidate without increasing its size and returns the smallest refined candidate. Thus its selected cover is no larger than the refined $c_0$ cover, which is no larger than $c_0$. Theorem~\ref{thm:ensemble} therefore applies directly. In the Lean development this implementation contract is named \texttt{IsC0Certificate}; the checked theorem \texttt{c0\_two\_minus\_eps} is exactly the $2-\varepsilon$ consequence of that contract. No claim is made that an algorithm can find a suitably small modulator $X$ in linear time.
+
+\paragraph{Complexity-theoretic scope.}
+An OpenAI preprint dated September 2026 claims a proof of the Unique Games Conjecture~\cite{OpenAIUGC2026}. Even if that result is accepted as establishing UGC, $c_0$ does not break the resulting $2-\varepsilon$ hardness barrier and does not imply $\mathrm P=\mathrm{NP}$. The reason is the additional witness input: $c_0$ is guaranteed only after it is given a valid $X$ satisfying $|X|\le(1-\varepsilon)\tau(G)$. It neither finds such an $X$ nor proves that every instance in the hardness promise comes with $X$ as part of the algorithmic input. The formal theorem is consequently a witness-aided certificate theorem, not an unconditional polynomial-time $2-\varepsilon$ approximation algorithm for the almost-bipartite promise class. An unconditional algorithm of the latter kind, under the relevant hardness assumptions, would be a qualitatively different result.
 \section{The bipartite layers of the strategy $c_9$}\label{sec:layers}
 The strategy $c_9$ of Salvador splits the edges of a component into \emph{layers} $B_1,\dots,B_t$: a breadth-first majority $2$-colouring $\chi$ is computed, the edges whose ends receive different colours form the first layer, and the same is done on the remaining edges until none is left~\cite{VegaSalvador2026}. For an order of the layers, the cover is built by a \emph{run}: $S_0=\emptyset$ and $S_i=S_{i-1}\cup A_i$, where $A_i$ is returned by the bipartite routine on the \emph{residual} of the $i$-th layer, the edges of the layer with no end in $S_{i-1}$. By K\H{o}nig's construction the routine returns a minimum cover of the residual when the last Hopcroft--Karp phase finds no augmenting path~\cite{VegaSalvador2026}. A run is \emph{exact} when every $A_i$ is a minimum cover of the residual of the $i$-th layer. All layers consist of edges of $G$.
 \begin{lemma}[Validity]\label{lem:c9valid}
@@ -250,6 +265,8 @@ The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-
 \item \texttt{additive\_bound};
 \item \texttt{ratio\_bound\_cert};
 \item \texttt{two\_minus\_eps}.
+\item \texttt{IsC0Certificate}, \texttt{c0\_cover} and \texttt{c0\_two\_minus\_eps}, the $c_0$ contract and its consequence.
+\item \texttt{IsNonIncreasingCover}, \texttt{IsEnsembleChoice} and \texttt{two\_minus\_eps\_of\_ensemble\_choice}, Theorem~\ref{thm:ensemble}.
 \end{itemize}
 \item \texttt{AlmostBip.Layers} contains:
 \begin{itemize}
@@ -282,6 +299,8 @@ The statements compared by the Lean comparator are:
 \item \texttt{additive\_bound};
 \item \texttt{ratio\_bound\_cert};
 \item \texttt{two\_minus\_eps};
+\item \texttt{c0\_two\_minus\_eps};
+\item \texttt{two\_minus\_eps\_of\_ensemble\_choice};
 \item \texttt{c9\_cover};
 \item \texttt{c9\_almost\_bip};
 \item \texttt{c9\_exact\_single\_layer};

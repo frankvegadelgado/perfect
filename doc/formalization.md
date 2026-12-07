@@ -11,6 +11,8 @@ This document states what the Lean development proves, what it takes from the li
 * Lemma `lem:lower`: `AlmostBip.lower_bound_outside`. A minimum cover `D` of `G - X` satisfies `|D| ≤ |C|` for every vertex cover `C` of `G`.
 * Theorem `thm:additive`: `AlmostBip.additive_bound`. `|D ∪ X| ≤ |C| + |X|`.
 * Theorem `thm:ratio`: `AlmostBip.ratio_bound_cert` (`|D ∪ X| ≤ (1 + |X|/|D|)|C|` for `|D| > 0`) and `AlmostBip.two_minus_eps` (`|X| ≤ (1 − ε)|C|` gives `|D ∪ X| ≤ (2 − ε)|C|`).
+* Salvador 0.1.7's optional `c0` contract is `AlmostBip.IsC0Certificate`; `AlmostBip.c0_cover` proves its returned `D ∪ X` is a cover and `AlmostBip.c0_two_minus_eps` proves the `2 − ε` bound. The Lean result abstracts the matching implementation: with a supplied modulator, the implementation uses exact bipartite matching and is polynomial (`O(m √n)` with Hopcroft–Karp), not linear-time.
+* `AlmostBip.two_minus_eps_of_ensemble_choice`: an ensemble result is within `2 − ε` whenever it selects a cover no larger than a locally improved `D ∪ X` certificate. Thus arbitrary heuristic candidates (including the `c9` layers) may be added without weakening the certified bound; the certificate candidate must remain in the final selection.
 
 ### The layers of `c9`
 
@@ -46,7 +48,7 @@ The development builds with Lean `v4.35.0-rc2` and the Mathlib tag `v4.35.0-rc2`
 
 ## Cited, not proved
 
-* Kőnig's theorem and the polynomial-time computation of a minimum cover of a bipartite graph (in the layers of `c9` the minimum cover of a layer is a hypothesis).
+* Kőnig's theorem and the polynomial-time computation of a minimum cover of a bipartite graph (used operationally by Salvador 0.1.7's `c0`; in the layers of `c9` the minimum cover of a layer is a hypothesis).
 * The Salvador algorithm and its guarantees (Vega, Hexagon `hexagon:2610.00337v2`).
 * The Unique Games hardness of vertex cover within `2 − ε` (Khot and Regev), which holds even for almost-bipartite graphs (Bansal and Khot).
 

@@ -1,7 +1,7 @@
 version: v0.5
 project:
   name: "Salvador on almost-bipartite graphs"
-  description: "Lean 4 formalization of the paper 'Salvador on almost-bipartite graphs'. For a set X with G - X bipartite and a minimum cover D of G - X, Lean proves that D together with X is a vertex cover of G with at most tau(G) + |X| vertices, with ratio at most 1 + |X|/|D|, and at most (2 - epsilon) tau(G) when |X| <= (1 - epsilon) tau(G).  The layered scheme of the Salvador strategy c9 is reproduced: the run returns a vertex cover, and when layer 0 contains G - X and every layer is solved exactly the cover has at most tau + (t - 1)|X| vertices. The Salvador algorithm itself, Koenig's theorem and the computed data are not formalized."
+  description: "Lean 4 formalization of the paper 'Salvador on almost-bipartite graphs'. For a set X with G - X bipartite and a minimum cover D of G - X, Lean proves that D together with X is a vertex cover of G with at most tau(G) + |X| vertices, with ratio at most 1 + |X|/|D|, and at most (2 - epsilon) tau(G) when |X| <= (1 - epsilon) tau(G). It formalizes Salvador 0.1.7's c0 contract (an exact bipartite-remainder certificate) and proves that any ensemble result no larger than a locally improved D union X certificate has the same 2 - epsilon bound. The c0 matching implementation is not formalized and is polynomial rather than linear-time. The layered scheme of the Salvador strategy c9 is reproduced: the run returns a vertex cover, and when layer 0 contains G - X and every layer is solved exactly the cover has at most tau + (t - 1)|X| vertices. Koenig's theorem and the computed data are not formalized."
   authors:
     - name: "Frank Vega"
       orcid: "0000-0001-8210-4126"
@@ -67,7 +67,7 @@ modules:
   - name: AlmostBip.Modulator
     path: AlmostBip/Modulator.lean
     status: formalized
-    notes: "cover_union, restrict_cover, lower_bound_outside, additive_bound, ratio_bound_cert and two_minus_eps."
+    notes: "cover_union, restrict_cover, lower_bound_outside, additive_bound, ratio_bound_cert, two_minus_eps, IsC0Certificate, c0_cover, c0_two_minus_eps, and two_minus_eps_of_ensemble_choice (an ensemble retaining a non-increasing improvement of D union X inherits the 2 - epsilon bound)."
 
   - name: AlmostBip.Layers
     path: AlmostBip/Layers.lean

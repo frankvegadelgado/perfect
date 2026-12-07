@@ -116,6 +116,45 @@ theorem two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (ε : ℚ)
     exact_mod_cast additive_bound G X D C hD hC
   linarith
 
+/-- Semantic contract for Salvador 0.1.7's optional `c0` certificate: `D` is
+an exact residual cover and the returned cover is `D ∪ X`. -/
+def IsC0Certificate (G : SimpleGraph V) (X D C0 : Finset V) : Prop :=
+  IsMinCoverOutside G X D ∧ C0 = D ∪ X
+
+theorem c0_cover (G : SimpleGraph V) (X D C0 : Finset V)
+    (h0 : IsC0Certificate G X D C0) : IsCover G C0 := by
+  rw [h0.2]
+  exact cover_union G X D h0.1.1
+
+theorem c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
+    (h0 : IsC0Certificate G X D C0) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (C0.card : ℚ) ≤ (2 - ε) * C.card := by
+  rw [h0.2]
+  exact two_minus_eps G X D C ε h0.1 hC hX
+
+/-- `T` is a valid non-increasing improvement of the cover `S`. -/
+def IsNonIncreasingCover (G : SimpleGraph V) (S T : Finset V) : Prop :=
+  IsCover G T ∧ T.card ≤ S.card
+
+/-- `T` is the valid result selected from an ensemble of candidate covers. -/
+def IsEnsembleChoice (G : SimpleGraph V) (Candidates : List (Finset V)) (T : Finset V) : Prop :=
+  IsCover G T ∧ ∀ S ∈ Candidates, T.card ≤ S.card
+
+/-- If an ensemble retains a locally improved exact modulator certificate, its
+selected cover is within `2 - ε` of every reference cover satisfying the
+modulator-size hypothesis. -/
+theorem two_minus_eps_of_ensemble_choice
+    (G : SimpleGraph V) (X D I T C : Finset V) (Candidates : List (Finset V)) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D)
+    (hI : IsNonIncreasingCover G (D ∪ X) I)
+    (hT : IsEnsembleChoice G Candidates T) (hmem : I ∈ Candidates)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (T.card : ℚ) ≤ (2 - ε) * C.card := by
+  have hcert := two_minus_eps G X D C ε hD hC hX
+  have hle : T.card ≤ (D ∪ X).card := (hT.2 I hmem).trans hI.2
+  exact le_trans (by exact_mod_cast hle) hcert
+
 end AlmostBip
 
 /-!
@@ -441,6 +480,22 @@ theorem two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C : F
     (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
     ((D ∪ X).card : ℚ) ≤ (2 - ε) * C.card := by
   exact AlmostBip.two_minus_eps G X D C ε hD hC hX
+
+theorem c0_two_minus_eps {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
+    (h0 : AlmostBip.IsC0Certificate G X D C0) (hC : AlmostBip.IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (C0.card : ℚ) ≤ (2 - ε) * C.card := by
+  exact AlmostBip.c0_two_minus_eps G X D C0 C ε h0 hC hX
+
+theorem two_minus_eps_of_ensemble_choice {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) (X D I T C : Finset V) (Candidates : List (Finset V)) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D)
+    (hI : IsNonIncreasingCover G (D ∪ X) I)
+    (hT : IsEnsembleChoice G Candidates T) (hmem : I ∈ Candidates)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (T.card : ℚ) ≤ (2 - ε) * C.card := by
+  exact AlmostBip.two_minus_eps_of_ensemble_choice G X D I T C Candidates ε hD hI hT hmem hC hX
 
 theorem c9_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) {T : Finset V}
     {Bs : List (Finset (V × V))} (h : Run CoversPairs ∅ Bs T)

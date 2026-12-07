@@ -28,6 +28,22 @@ theorem two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C : F
     ((D ∪ X).card : ℚ) ≤ (2 - ε) * C.card := by
   exact AlmostBip.two_minus_eps G X D C ε hD hC hX
 
+theorem c0_two_minus_eps {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
+    (h0 : IsC0Certificate G X D C0) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (C0.card : ℚ) ≤ (2 - ε) * C.card := by
+  exact AlmostBip.c0_two_minus_eps G X D C0 C ε h0 hC hX
+
+theorem two_minus_eps_of_ensemble_choice {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) (X D I T C : Finset V) (Candidates : List (Finset V)) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D)
+    (hI : IsNonIncreasingCover G (D ∪ X) I)
+    (hT : IsEnsembleChoice G Candidates T) (hmem : I ∈ Candidates)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (T.card : ℚ) ≤ (2 - ε) * C.card := by
+  exact AlmostBip.two_minus_eps_of_ensemble_choice G X D I T C Candidates ε hD hI hT hmem hC hX
+
 theorem c9_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) {T : Finset V}
     {Bs : List (Finset (V × V))} (h : Run CoversPairs ∅ Bs T)
     (hall : ∀ u v, G.Adj u v → ∃ B ∈ Bs, (u, v) ∈ B ∨ (v, u) ∈ B) : IsCover G T := by

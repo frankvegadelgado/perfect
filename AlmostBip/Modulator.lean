@@ -45,6 +45,23 @@ theorem lower_bound_outside (G : SimpleGraph V) (X D C : Finset V)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C) : D.card ≤ C.card :=
   le_trans (hD.2 _ (restrict_cover G X C hC)) (card_le_card sdiff_subset)
 
+omit [DecidableEq V] in
+/-- On a finite vertex type, `G - X` has a minimum vertex cover.  This is an
+existence statement; when `G - X` is bipartite, Kőnig's theorem supplies the
+polynomial-time algorithm for constructing such a cover. -/
+theorem exists_minCoverOutside [Fintype V] (G : SimpleGraph V) (X : Finset V) :
+    ∃ D : Finset V, IsMinCoverOutside G X D := by
+  classical
+  have hex : ∃ n, ∃ D : Finset V, CoversOutside G X D ∧ D.card = n := by
+    refine ⟨Finset.univ.card, Finset.univ, ?_, rfl⟩
+    intro u v _ _ _
+    exact Or.inl (mem_univ _)
+  obtain ⟨D, hD, hcard⟩ := Nat.find_spec hex
+  refine ⟨D, hD, ?_⟩
+  intro S hS
+  rw [hcard]
+  exact Nat.find_min' hex ⟨S, hS, rfl⟩
+
 /-- The cover `D ∪ X` is at most `|X|` larger than any cover of `G`. -/
 theorem additive_bound (G : SimpleGraph V) (X D C : Finset V)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C) :
@@ -74,5 +91,88 @@ theorem two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (ε : ℚ)
   have h : ((D ∪ X).card : ℚ) ≤ C.card + X.card := by
     exact_mod_cast additive_bound G X D C hD hC
   linarith
+
+/-- The semantic contract of Salvador's optional `c0` strategy.  The caller
+supplies an odd-cycle transversal `X`; `D` is an exact cover of the residual
+graph and `C0` is the returned certificate `D ∪ X`.  Bipartiteness and the
+matching computation are algorithmic facts used to construct `D`, while this
+definition records the contract needed by the verified approximation proof. -/
+def IsC0Certificate (G : SimpleGraph V) (X D C0 : Finset V) : Prop :=
+  IsMinCoverOutside G X D ∧ C0 = D ∪ X
+
+/-- The `c0` certificate is a valid cover. -/
+theorem c0_cover (G : SimpleGraph V) (X D C0 : Finset V)
+    (h0 : IsC0Certificate G X D C0) : IsCover G C0 := by
+  rw [h0.2]
+  exact cover_union G X D h0.1.1
+
+/-- The optional `c0` strategy has the certified `2 - ε` bound whenever its
+supplied modulator is at most `(1 - ε)` times a reference cover. -/
+theorem c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
+    (h0 : IsC0Certificate G X D C0) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (C0.card : ℚ) ≤ (2 - ε) * C.card := by
+  rw [h0.2]
+  exact two_minus_eps G X D C ε h0.1 hC hX
+
+/-- A final candidate no larger than the exact `X ∪ D` certificate inherits
+its `2 - ε` guarantee.  This is the route for an algorithm that keeps the
+better of its heuristic cover and the cover obtained by solving `G - X`
+exactly. -/
+theorem two_minus_eps_of_le (G : SimpleGraph V) (X D T C : Finset V) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D) (_hT : IsCover G T)
+    (hle : T.card ≤ (D ∪ X).card)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (T.card : ℚ) ≤ (2 - ε) * C.card := by
+  have hcert := two_minus_eps G X D C ε hD hC hX
+  exact le_trans (by exact_mod_cast hle) hcert
+
+/-- `T` is a valid non-increasing improvement of the cover `S`.  This captures
+the contract of a local search that may replace a seed cover by a smaller one. -/
+def IsNonIncreasingCover (G : SimpleGraph V) (S T : Finset V) : Prop :=
+  IsCover G T ∧ T.card ≤ S.card
+
+/-- Let a local improver run from the exact modulator certificate `D ∪ X`, and
+let a final selector keep a cover no larger than that improved certificate.
+Then the selected cover is a `2 - ε` approximation.  Thus `c9` may remain a
+heuristic seed, provided the selector also considers this certified path. -/
+theorem two_minus_eps_of_best_with_improved_certificate
+    (G : SimpleGraph V) (X D I T C : Finset V) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D)
+    (hI : IsNonIncreasingCover G (D ∪ X) I)
+    (hT : IsCover G T) (hbest : T.card ≤ I.card)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (T.card : ℚ) ≤ (2 - ε) * C.card := by
+  exact two_minus_eps_of_le G X D T C ε hD hT
+    (hbest.trans hI.2) hC hX
+
+/-- `T` is the valid result selected from an ensemble of candidate covers.
+The list may contain arbitrary heuristic candidates, including the layers of
+`c9`; only the no-larger-than property is relevant to the certificate. -/
+def IsEnsembleChoice (G : SimpleGraph V) (Candidates : List (Finset V)) (T : Finset V) : Prop :=
+  IsCover G T ∧ ∀ S ∈ Candidates, T.card ≤ S.card
+
+/-- If an ensemble contains the locally improved exact modulator certificate,
+its selected cover has the `2 - ε` guarantee.  Hence adding further Salvador
+base strategies can only improve the returned cover and cannot weaken this
+bound. -/
+theorem two_minus_eps_of_ensemble_choice
+    (G : SimpleGraph V) (X D I T C : Finset V) (Candidates : List (Finset V)) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D)
+    (hI : IsNonIncreasingCover G (D ∪ X) I)
+    (hT : IsEnsembleChoice G Candidates T) (hmem : I ∈ Candidates)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    (T.card : ℚ) ≤ (2 - ε) * C.card := by
+  exact two_minus_eps_of_best_with_improved_certificate G X D I T C ε hD hI
+    hT.1 (hT.2 I hmem) hC hX
+
+/-- On a finite graph, a `2 - ε` certificate exists whenever the specified
+modulator is at most a `(1 - ε)` fraction of a reference cover. -/
+theorem exists_two_minus_eps [Fintype V] (G : SimpleGraph V) (X C : Finset V) (ε : ℚ)
+    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    ∃ D : Finset V, IsMinCoverOutside G X D ∧
+      ((D ∪ X).card : ℚ) ≤ (2 - ε) * C.card := by
+  obtain ⟨D, hD⟩ := exists_minCoverOutside G X
+  exact ⟨D, hD, two_minus_eps G X D C ε hD hC hX⟩
 
 end AlmostBip
