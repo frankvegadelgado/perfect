@@ -1,7 +1,6 @@
 \documentclass[11pt]{amsart}
 \IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}}{}
 \usepackage{amsmath,amssymb,amsthm}
-\usepackage{tikz}
 \usepackage[hidelinks]{hyperref}
 \setlength{\emergencystretch}{1.5em}
 \IfFileExists{geometry.sty}{\usepackage[letterpaper,left=0.75in,right=0.75in,top=0.7in,bottom=0.8in]{geometry}}{\setlength{\textwidth}{7in}\setlength{\textheight}{9.4in}\setlength{\oddsidemargin}{-0.25in}\setlength{\evensidemargin}{-0.25in}\setlength{\topmargin}{-0.5in}}
@@ -10,141 +9,134 @@
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{remark}[theorem]{Remark}
-\title[Vertex cover and independent domination]{An edge gadget relating minimum vertex cover and minimum independent dominating set}
+\title[Salvador on almost-bipartite graphs]{Salvador on almost-bipartite graphs}
 \author{Frank Vega}
 \address{Information Physics Institute, 840 W 67th St, Hialeah, FL 33012, USA}
 \email{vega.frank@gmail.com}
-\date{December 6, 2026}
-\subjclass[2020]{05C69, 68Q25, 68W25}
-\keywords{independent dominating set; vertex cover; Unique Games Conjecture; approximation; Lean 4}
+\date{December 7, 2026}
+\subjclass[2020]{05C69, 05C70, 68W25}
+\keywords{vertex cover; almost-bipartite graphs; odd cycle transversal; Salvador algorithm; approximation; Lean 4}
 \begin{document}
 \begin{abstract}
-For a graph $H$ with $m$ edges and no isolated vertex, replacing every edge by a gadget of six new vertices and eight edges gives a graph $h(H)$ whose minimum independent dominating sets have exactly $\tau(H)+2m$ vertices, where $\tau(H)$ is the minimum vertex cover size of $H$. Every independent dominating set $D$ of $h(H)$ decodes, in linear time, into a vertex cover of $H$ with at most $|D|-2m$ vertices. Consequently, an independent dominating set $D$ of $h(H)$ with $|D|\le i(h(H))+(1-\theta)\tau(H)$ gives a vertex cover of $H$ of size at most $(2-\theta)\tau(H)$. We state the consequences for vertex cover under the Unique Games Conjecture, on general graphs and, through the result of Austrin, Khot and Safra, on graphs of bounded degree. The identity, the decoding and the ratio transfer are formalized in Lean 4 and checked by the Lean kernel.
+Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. We report the covers returned by Salvador version 0.1.6 on 250 graphs with $200$ to $20000$ vertices that are bipartite after the removal of a known set $X$: the optimum is known on 189 of them and the cover is optimal on 182, with largest ratio $1.0038$.
 \end{abstract}
 \maketitle
 \section{Introduction}
-All graphs are finite and simple. A set $D$ of vertices of a graph $G$ is an independent dominating set when no two vertices of $D$ are adjacent and every vertex outside $D$ has a neighbour in $D$; equivalently, $D$ is a maximal independent set. Let $i(G)$ be the smallest size of an independent dominating set of $G$. A vertex cover of a graph $H$ is a set of vertices meeting every edge, and $\tau(H)$ is the smallest size of a vertex cover.
-Chlebík and Chlebíková prove their bounded-degree hardness results for independent domination through a reduction from vertex cover that replaces every edge by an edge gadget~\cite{ChlebikChlebikova2008}.
-This paper states the gadget of Figure~\ref{fig:gadget} explicitly and proves the identity $i(h(H))=\tau(H)+2m$ (Proposition~\ref{prop:identity}), the decoding of an independent dominating set of $h(H)$ into a vertex cover of $H$ (Lemma~\ref{lem:decode}), and the transfer of a bound on the independent dominating set to a bound on the vertex cover (Theorem~\ref{thm:ratio}).
-Theorem~\ref{thm:conditional}, Corollary~\ref{cor:ugc}, Corollary~\ref{cor:bounded} and Corollary~\ref{cor:mult} state the consequences for vertex cover and for the Unique Games Conjecture, using the hardness results of Khot and Regev~\cite{KhotRegev2008} and of Austrin, Khot and Safra~\cite{AustrinKhotSafra2011} and the proof of the conjecture reported in~\cite{OpenAI2026}.
-Sections~\ref{sec:gadget} and~\ref{sec:identity} and Theorem~\ref{thm:ratio} are formalized in Lean 4 (Section~\ref{sec:lean}).
-\section{The gadget graph}\label{sec:gadget}
-Let $H$ be a graph with $m$ edges. For every edge $e$ of $H$ fix an order $(u,v)$ of its ends. The graph $h(H)$ has the vertices of $H$ and, for every edge $e=uv$ of $H$, six new vertices $a_e,b_e,c_e,d_e,x_e,y_e$. Its edges are, for every edge $e=uv$ of $H$, the eight edges
+All graphs are finite and simple. A set $C$ of vertices of a graph $G$ is a vertex cover if every edge has an end in $C$, and $\tau(G)$ is the smallest size of a vertex cover. A set $X$ of vertices is an odd cycle transversal of $G$ when $G-X$ is bipartite. By K\H{o}nig's theorem~\cite{Konig1931} a minimum vertex cover of a bipartite graph has as many vertices as a maximum matching, and it is found in polynomial time, for instance by the algorithm of Hopcroft and Karp~\cite{HopcroftKarp1973}.
+Salvador is a linear-time ensemble of seventeen vertex cover strategies $c_1,\dots,c_{17}$ that returns the smallest cover it finds~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Among its strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
+This paper isolates what can be proved about a cover built from an odd cycle transversal, and reports the covers of Salvador on graphs that have one. Section~\ref{sec:modulator} proves the bounds for $D\cup X$, Section~\ref{sec:data} reports the computed data, and Section~\ref{sec:lean} describes the Lean formalization. In this paper $X$ is part of the construction of $D\cup X$; the data of Section~\ref{sec:data} concern the cover returned by Salvador, which is not given $X$.
+\section{Covering the bipartite remainder and adding the modulator}\label{sec:modulator}
+Let $G$ be a graph and $X$ a set of vertices. A set $S$ \emph{covers $G-X$} when every edge with both ends outside $X$ has an end in $S$; a \emph{minimum cover of $G-X$} is such a set of smallest size.
+\begin{lemma}[Union]\label{lem:union}
+If $D$ covers $G-X$, then $D\cup X$ is a vertex cover of $G$.
+\end{lemma}
+\begin{proof}
+Let $uv$ be an edge. If $u\in X$ or $v\in X$, the edge is covered by $X$. Otherwise both ends are outside $X$ and $D$ contains one of them.
+\end{proof}
+\begin{lemma}[Restriction]\label{lem:restriction}
+If $C$ is a vertex cover of $G$, then $C\setminus X$ covers $G-X$.
+\end{lemma}
+\begin{proof}
+Let $uv$ be an edge with $u,v\notin X$. The cover $C$ contains $u$ or $v$, and that end is in $C\setminus X$.
+\end{proof}
+\begin{lemma}[Lower bound]\label{lem:lower}
+If $D$ is a minimum cover of $G-X$ and $C$ is a vertex cover of $G$, then $|D|\le|C|$. In particular $|D|\le\tau(G)$.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:restriction}, $C\setminus X$ covers $G-X$, so $|D|\le|C\setminus X|\le|C|$.
+\end{proof}
+\begin{theorem}[Additive bound]\label{thm:additive}
+If $D$ is a minimum cover of $G-X$ and $C$ is a vertex cover of $G$, then $D\cup X$ is a vertex cover of $G$ and $|D\cup X|\le|C|+|X|$. In particular $|D\cup X|\le\tau(G)+|X|$.
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:union} gives the cover property. By Lemma~\ref{lem:lower}, $|D\cup X|\le|D|+|X|\le|C|+|X|$.
+\end{proof}
+\begin{theorem}[Ratio bounds]\label{thm:ratio}
+Let $D$ be a minimum cover of $G-X$ with $|D|>0$ and let $C$ be a vertex cover of $G$. Then
 \[
-u a_e,\quad a_e b_e,\quad b_e c_e,\quad c_e d_e,\quad d_e v,\quad b_e x_e,\quad x_e y_e,\quad y_e c_e,
+|D\cup X|\ \le\ \Bigl(1+\frac{|X|}{|D|}\Bigr)|C| .
 \]
-that is, the path $u\,a_e\,b_e\,c_e\,d_e\,v$ together with the square $b_e\,x_e\,y_e\,c_e$ (Figure~\ref{fig:gadget}). The edges of $H$ are not edges of $h(H)$.
-\begin{figure}[h]
+Moreover, if $\varepsilon$ is a rational number and $|X|\le(1-\varepsilon)|C|$, then $|D\cup X|\le(2-\varepsilon)|C|$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:lower}, $|D|\le|C|$, so $(1+|X|/|D|)|C|\ge(1+|X|/|D|)|D|=|D|+|X|\ge|D\cup X|$. For the second statement, Theorem~\ref{thm:additive} gives $|D\cup X|\le|C|+|X|\le(2-\varepsilon)|C|$.
+\end{proof}
+When $G-X$ is bipartite, $D$ is computed in polynomial time by K\H{o}nig's theorem, so $1+|X|/|D|$ is a ratio that can be read from the data; The bound is below $2$ exactly when $|X|<|D|$.
+\section{Computed data: Salvador on graphs with a known odd cycle transversal}\label{sec:data}
+The script \texttt{car/car\_almost\_bipartite.py} of the Salvador repository~\cite{VegaSalvadorPackage2026} was run with the option \texttt{--max-n 20000} on Salvador $0.1.6$, Python $3.12.3$ and NetworkX $3.7$ on Windows 11, with seed $20261207$. It builds graphs with $n\in\{200,1000,5000,20000\}$ vertices with a known set $X$ such that $G-X$ is bipartite, shuffles the labels and runs the whole ensemble; $X$ is never given to Salvador. The four families are: a random bipartite graph with average degree $3$ or $8$ plus $k$ new vertices, each joined to $2\deg$ random vertices of the bipartite part and to each other with probability $1/2$ (\emph{OCT modulator}); a random bipartite graph plus $q$ random edges inside one side, with $X$ one end of every added edge (\emph{odd-cycle edges}); a random bipartite graph on $(1-\delta)n$ vertices plus $\delta n$ new vertices attached in the same way (\emph{$\delta$-almost-bipartite}); and an independent set $I$ of $(1/2-\delta)n$ vertices, a set $J$ of the other $(1/2+\delta)n$ vertices, random edges between $I$ and $J$ of average degree $6$ and random edges inside $J$ of average degree $d_{\mathrm{in}}$, with $X=J$ (\emph{planted near-half}). Two instances were generated for every setting at $n=200$ and $n=1000$, and one at $n=5000$ and $n=20000$, except the planted near-half family, with one at every size. An instance is skipped when Salvador needs more than $120$ seconds; the two instances of the odd-cycle family with $q=8$ and $n=20000$ were skipped, and $250$ instances were completed.
+The optimum $\tau$ is computed for reference only. When $|X|\le8$ it is computed exactly by trying every independent set $S$ of $G[X]$ as the vertices of $X$ left out of the cover, forcing the neighbours of $S$ into the cover and solving the bipartite remainder by K\H{o}nig's theorem. Otherwise, when $n\le1300$, an integer program (HiGHS, $60$ seconds) is used. The optimum $\tau$ was obtained on $189$ of the $250$ instances: $114$ by enumeration, $71$ by the integer program, three because the linear relaxation equals $|X|+\nu(G-X)$ and one because the bounds of the integer program meet. The planted cover is $|X|+\nu(G-X)$, an upper bound on $\tau$, and $L$ is the larger of the linear relaxation and the dual bound of the integer program, a lower bound on $\tau$.
+\begin{table}[h]
 \centering
-\begin{tikzpicture}[v/.style={circle,draw,minimum size=8.5mm,inner sep=0pt,font=\small},x=1.9cm,y=1.9cm]
-\node[v] (u) at (0,0) {$u$};
-\node[v] (a) at (1,0) {$a_e$};
-\node[v] (b) at (2,0) {$b_e$};
-\node[v] (c) at (3,0) {$c_e$};
-\node[v] (d) at (4,0) {$d_e$};
-\node[v] (w) at (5,0) {$v$};
-\node[v] (x) at (2,1) {$x_e$};
-\node[v] (y) at (3,1) {$y_e$};
-\draw (u)--(a)--(b)--(c)--(d)--(w);
-\draw (b)--(x)--(y)--(c);
-\end{tikzpicture}
-\caption{The gadget of the edge $e=uv$: the path $u\,a_e\,b_e\,c_e\,d_e\,v$ and the square $b_e\,x_e\,y_e\,c_e$.}\label{fig:gadget}
-\end{figure}
-The graph $h(H)$ has $|V(H)|+6m$ vertices and $8m$ edges. A vertex $u$ of $H$ has in $h(H)$ one neighbour for every edge of $H$ at $u$, hence degree $\deg_H(u)$; in the gadget $a_e$ and $d_e$ have degree $2$, $x_e$ and $y_e$ have degree $2$, and $b_e$ and $c_e$ have degree $3$. The maximum degree of $h(H)$ is therefore $\max(\Delta(H),3)$ when $m\ge1$.
-\section{The identity}\label{sec:identity}
-For an independent dominating set $D$ of $h(H)$ and an edge $e=uv$ of $H$, let $D_e=D\cap\{a_e,b_e,c_e,d_e,x_e,y_e\}$.
-\begin{lemma}[Gadget]\label{lem:gadget}
-Let $D$ be an independent dominating set of $h(H)$ and let $e=uv$ be an edge of $H$. Then $|D_e|\ge2$, and $|D_e|\ge3$ if neither $u$ nor $v$ is in $D$.
-\end{lemma}
-\begin{proof}
-The vertex $x_e$ has the neighbours $b_e,y_e$ and the vertex $y_e$ has the neighbours $x_e,c_e$, so $x_e$ is dominated only from $\{b_e,x_e,y_e\}$ and $y_e$ only from $\{x_e,y_e,c_e\}$. If neither $x_e$ nor $y_e$ is in $D$, then $b_e\in D$ and $c_e\in D$, which is impossible because $b_e$ and $c_e$ are adjacent. So $D$ contains $x_e$ or $y_e$.
-Suppose $x_e\in D$; the case $y_e\in D$ is symmetric, with $u,a_e,b_e$ and $v,d_e,c_e$ exchanged. Then $b_e,y_e\notin D$. The vertex $c_e$ has the neighbours $b_e,d_e,y_e$, so $D$ contains $c_e$ or $d_e$, and $x_e$ is a second vertex of $D_e$, so $|D_e|\ge2$. The vertex $a_e$ has the neighbours $u,b_e$, so if $u\notin D$ then $a_e\in D$, and $D_e$ contains the three distinct vertices $x_e$, $a_e$ and one of $c_e,d_e$. In the symmetric case $y_e\in D$, if $v\notin D$ then $|D_e|\ge3$. Hence if neither $u$ nor $v$ is in $D$, then $|D_e|\ge3$.
-\end{proof}
-\begin{lemma}[Decoding]\label{lem:decode}
-Let $D$ be an independent dominating set of $h(H)$. The set $C_D$ formed by $D\cap V(H)$ and one end of every edge of $H$ with no end in $D$ is a vertex cover of $H$ with $|C_D|+2m\le|D|$, and it is computed in time $O(|V(H)|+m)$.
-\end{lemma}
-\begin{proof}
-Let $X=D\cap V(H)$ and let $q$ be the number of edges of $H$ with no end in $X$. By Lemma~\ref{lem:gadget}, $|D|=|X|+\sum_e|D_e|\ge|X|+2m+q$. The set $C_D$ is $X$ together with one end of each of the $q$ edges with no end in $X$, so it is a vertex cover of $H$ with $|C_D|\le|X|+q\le|D|-2m$. One pass over $D$ and over the edges computes it.
-\end{proof}
-\begin{lemma}[Construction]\label{lem:construction}
-Let $H$ have no isolated vertex and let $C$ be a vertex cover of $H$. Then $h(H)$ has an independent dominating set with exactly $|C|+2m$ vertices.
-\end{lemma}
-\begin{proof}
-Take $C$ and, in the gadget of every edge $e=uv$: $\{x_e,c_e\}$ if $u,v\in C$; $\{a_e,y_e\}$ if $v\in C$ and $u\notin C$; $\{d_e,x_e\}$ if $u\in C$ and $v\notin C$. Since $C$ is a vertex cover, one of the three cases applies, and every gadget contributes exactly two vertices, so the set has $|C|+2m$ vertices.
-The set is independent: no two vertices of $H$ are adjacent in $h(H)$; $a_e$ is chosen only when $u\notin C$ and $d_e$ only when $v\notin C$, so they are not adjacent to a chosen end; and the pairs $\{x_e,c_e\}$, $\{a_e,y_e\}$, $\{d_e,x_e\}$ are non-adjacent.
-The set is dominating. In the case $\{x_e,c_e\}$ the vertices $a_e$ (neighbour $u\in C$), $b_e$ (neighbour $x_e$), $d_e$ (neighbour $c_e$) and $y_e$ (neighbour $x_e$) are dominated; in the case $\{a_e,y_e\}$ the vertices $b_e$ (neighbour $a_e$), $c_e$ (neighbour $y_e$), $d_e$ (neighbour $v\in C$) and $x_e$ (neighbour $y_e$); in the case $\{d_e,x_e\}$ the vertices $a_e$ (neighbour $u\in C$), $b_e$ (neighbour $x_e$), $c_e$ (neighbour $d_e$) and $y_e$ (neighbour $x_e$). A vertex $w$ of $H$ outside $C$ lies on an edge $e$ of $H$. If $w$ is the first end of $e$, the other end is in $C$ and $a_e$ is chosen and adjacent to $w$; if $w$ is the second end, the other end is in $C$ and $d_e$ is chosen and adjacent to $w$.
-\end{proof}
-\begin{proposition}[Identity]\label{prop:identity}
-For every graph $H$ without isolated vertices and with $m$ edges, $i(h(H))=\tau(H)+2m$.
-\end{proposition}
-\begin{proof}
-By Lemma~\ref{lem:decode}, a minimum independent dominating set $D$ of $h(H)$ gives a vertex cover of size at most $|D|-2m$, so $\tau(H)\le i(h(H))-2m$. By Lemma~\ref{lem:construction} applied to a minimum vertex cover, $i(h(H))\le\tau(H)+2m$.
-\end{proof}
-\section{Consequences for vertex cover}\label{sec:cover}
-\begin{theorem}[Ratio transfer]\label{thm:ratio}
-Let $H$ have no isolated vertex, let $\theta$ be a real number and let $D$ be an independent dominating set of $h(H)$ with $|D|\le i(h(H))+(1-\theta)\tau(H)$. Then the set $C_D$ of Lemma~\ref{lem:decode} is a vertex cover of $H$ with $|C_D|\le(2-\theta)\tau(H)$.
-\end{theorem}
-\begin{proof}
-By Lemma~\ref{lem:decode} and Proposition~\ref{prop:identity}, $|C_D|\le|D|-2m\le i(h(H))+(1-\theta)\tau(H)-2m=\tau(H)+(1-\theta)\tau(H)$.
-\end{proof}
-\subsection{Local-overhead certificate}\label{sec:overhead}
-The formal development gives a precise local account of this gadget. Given an independent dominating set $D$, write $X=D\cap V(H)$ and let $q$ be the number of host edges with neither end in $X$. The kernel-checked theorem \texttt{PerfectMIS.gadget\_overhead} sums the local gadget lemma and proves that the internal portion of $D$ has at least $2m+q$ vertices. Together with the partition of $D$, \texttt{PerfectMIS.ids\_overhead} proves
-\[
- |X|+2m+q\ \le\ |D|.
-\]
-Thus every unresolved host edge has an explicit, unavoidable one-vertex charge. This is stronger than merely observing that decoding works: it identifies the sole local source of cost above the two-vertices-per-gadget baseline.
-
-The converse local normal form is also checked. The Boolean pattern proved by \texttt{pk\_indep}, \texttt{pk\_dom}, and \texttt{pk\_card} selects exactly two internal vertices in each gadget whenever one of its ends is selected by a vertex cover. Hence a solution is structurally good precisely when it resembles this normal form on most gadgets: it chooses host vertices that cover many edges and does not pay the $q$ penalties.
-
-This gives a certified construction strategy. Given a vertex cover $C$, \texttt{dset} chooses the cover vertices and the normal-form pair in every gadget. Theorem \texttt{exists\_ids\_of\_cover} gives an independent dominating set of size $|C|+2m$, while \texttt{dset\_no\_penalty} proves that every host edge has a selected end. The round-trip theorem \texttt{decode\_dset} proves that decoding this independent dominating set returns exactly $C$. Supplying the endpoints of a maximal matching as $C$ gives the standard linear-time factor-$2$ vertex-cover baseline and therefore a linear-time gadget strategy with zero local penalties.
-
-The local certificate does not produce a global strict $(2-\varepsilon)$ approximation algorithm. Any polynomial-time algorithm that returned independent dominating sets satisfying $|D|\le i(h(H))+(1-\varepsilon)\tau(H)$ on every host graph would, by Theorem~\ref{thm:ratio}, give a polynomial-time $(2-\varepsilon)$ approximation for Vertex Cover. Under the hardness premise of Theorem~\ref{thm:conditional}, such an algorithm implies $\mathrm P=\mathrm{NP}$. The Lean wrapper \texttt{vc\_decode\_two\_sub\_epsilon} records the exact reduction step.
-
-The converse direction is also formalized. If a vertex cover $C$ satisfies $|C|\le(2-\varepsilon)\tau(H)$, then lifting $C$ gives an independent dominating set satisfying $|\texttt{dset}(C)|\le i(h(H))+(1-\varepsilon)\tau(H)$; this is \texttt{vc\_lift\_ratio}. Therefore the remaining task is not a further local analysis of the gadget: it is precisely a strict $(2-\varepsilon)$ approximation algorithm for Vertex Cover.
-
-There is nevertheless an exact polynomial-time procedure on a useful special class. If the host graph $H$ is bipartite, a maximum matching and the standard alternating-reachability construction give a minimum vertex cover $C$. Applying \texttt{dset} then gives an independent dominating set of $h(H)$, and the Lean theorem \texttt{vc\_lift\_optimal} proves that it is minimum. This exploits the promised form $h(H)$ and the bipartiteness of the host; it is not a claim that independent domination is easy on arbitrary bipartite graphs.
-\begin{theorem}[Conditional consequence]\label{thm:conditional}
-Assume that for every fixed $\varepsilon_0>0$ it is NP-hard to approximate Minimum Vertex Cover within $2-\varepsilon_0$. If for some fixed $\varepsilon_0>0$ a polynomial-time algorithm returns, on every graph $H$ without isolated vertices, an independent dominating set $D$ of $h(H)$ with $|D|\le i(h(H))+(1-\varepsilon_0)\tau(H)$, then $\mathrm P=\mathrm{NP}$.
-\end{theorem}
-\begin{proof}
-Isolated vertices belong to no minimum vertex cover and are removed from the input. The graph $h(H)$ has size polynomial in the size of $H$, and by Theorem~\ref{thm:ratio} with $\theta=\varepsilon_0$ the decoded cover has at most $(2-\varepsilon_0)\tau(H)$ vertices and is computed in polynomial time. Under the assumption this solves an NP-hard problem in polynomial time.
-\end{proof}
-\section{Impact on the Unique Games Conjecture}\label{sec:ugc}
-Khot and Regev proved that the Unique Games Conjecture implies that, for every fixed $\varepsilon_0>0$, it is NP-hard to approximate Minimum Vertex Cover within $2-\varepsilon_0$~\cite{KhotRegev2008}. The OpenAI Math Team reports a proof of the Unique Games Conjecture, with manuscripts and Lean artifacts~\cite{OpenAI2026}; that proof had not been peer reviewed at the time of writing and the author has not checked its formalization.
-In summary, the identity $i(h(H))=\tau(H)+2m$ makes every independent dominating set of $h(H)$ within $(1-\theta)\tau(H)$ of the optimum a vertex cover of $H$ within $2-\theta$ of the optimum. Hence, if the Unique Games Conjecture is true, a polynomial-time algorithm for independent dominating set with the additive guarantee $|D|\le i(h(H))+(1-\varepsilon_0)\tau(H)$ exists only if $\mathrm P=\mathrm{NP}$, and under $\mathrm P\ne\mathrm{NP}$ no such algorithm exists. The consequences are stated precisely below.
-\begin{corollary}[Vertex cover within $2-\varepsilon_0$ and $\mathrm P=\mathrm{NP}$]\label{cor:ugc}
-Assume that the Unique Games Conjecture holds, as reported in~\cite{OpenAI2026}. If for some fixed $\varepsilon_0>0$ a polynomial-time algorithm approximates Minimum Vertex Cover within $2-\varepsilon_0$, then $\mathrm P=\mathrm{NP}$. Consequently, if for some fixed $\varepsilon_0>0$ a polynomial-time algorithm returns, on every graph $H$ without isolated vertices, an independent dominating set $D$ of $h(H)$ with $|D|\le i(h(H))+(1-\varepsilon_0)\tau(H)$, then $\mathrm P=\mathrm{NP}$.
-\end{corollary}
-\begin{proof}
-By~\cite{KhotRegev2008} the Unique Games Conjecture gives the NP-hardness of approximating Minimum Vertex Cover within $2-\varepsilon_0$ for every fixed $\varepsilon_0>0$, so a polynomial-time algorithm with that ratio decides an NP-hard problem in polynomial time, and $\mathrm P=\mathrm{NP}$. The second statement is Theorem~\ref{thm:conditional} under this hardness.
-\end{proof}
-Equivalently, under the Unique Games Conjecture and $\mathrm P\ne\mathrm{NP}$, no polynomial-time algorithm approximates Minimum Vertex Cover within $2-\varepsilon_0$, and none returns independent dominating sets of $h(H)$ with $|D|\le i(h(H))+(1-\varepsilon_0)\tau(H)$. A vertex cover of size at most $(2-\varepsilon_0)\tau(H)$ obtained from such an algorithm through Theorem~\ref{thm:ratio} is a vertex cover within $2-\varepsilon_0$, which by Corollary~\ref{cor:ugc} implies $\mathrm P=\mathrm{NP}$.
-Austrin, Khot and Safra proved that, assuming the Unique Games Conjecture, Minimum Vertex Cover on graphs of maximum degree $d$ is hard to approximate within $2-(2+o_d(1))\log\log d/\log d$~\cite{AustrinKhotSafra2011}. Since $h(H)$ has maximum degree $\max(\Delta(H),3)$, the reduction transfers this bound to instances of bounded degree.
-\begin{corollary}[Bounded-degree instances]\label{cor:bounded}
-Assume the Unique Games Conjecture and $\mathrm P\ne\mathrm{NP}$. For every $\delta>0$ there is $d_0$ such that for every $d\ge d_0$ and every polynomial-time algorithm $A$ that returns independent dominating sets, there is a graph $H$ of maximum degree at most $d$ without isolated vertices with
-\[
-|A(h(H))|>i(h(H))+\Bigl(1-(2+\delta)\frac{\log\log d}{\log d}\Bigr)\tau(H),
-\]
-and $h(H)$ has maximum degree at most $\max(d,3)$.
-\end{corollary}
-\begin{proof}
-Write the factor of~\cite{AustrinKhotSafra2011} as $2-(2+\varepsilon_d)\log\log d/\log d$ with $\varepsilon_d\to0$ and choose $d_0$ with $\varepsilon_d<\delta$ for $d\ge d_0$. If the inequality failed for every such $H$, Theorem~\ref{thm:ratio} with $\theta=(2+\delta)\log\log d/\log d$ would give a polynomial-time vertex cover algorithm with ratio at most $2-(2+\delta)\log\log d/\log d$, a smaller factor, on all graphs of maximum degree at most $d$ (isolated vertices are removed first), which is hard under the Unique Games Conjecture; under $\mathrm P\ne\mathrm{NP}$ this is a contradiction.
-\end{proof}
-\begin{corollary}[Multiplicative ratio on bounded degree]\label{cor:mult}
-Assume the Unique Games Conjecture and $\mathrm P\ne\mathrm{NP}$. For every $\delta>0$ there is $d_0$ such that for every $d\ge d_0$ no polynomial-time algorithm that returns independent dominating sets of graphs of maximum degree at most $d$ has, on every such graph $G$, a size at most
-\[
-\Bigl(1+\frac{1-(2+\delta)\frac{\log\log d}{\log d}}{1+2d}\Bigr)\,i(G).
-\]
-\end{corollary}
-\begin{proof}
-Let $\theta=(2+\delta)\log\log d/\log d$ and suppose such an algorithm $A$ exists. Let $H$ have maximum degree at most $d$ and no isolated vertex, with $m$ edges. Every vertex covers at most $d$ edges, so $m\le d\,\tau(H)$, and Proposition~\ref{prop:identity} gives $i(h(H))=\tau(H)+2m\le(1+2d)\tau(H)$. Then $|A(h(H))|\le i(h(H))+(1-\theta)\,i(h(H))/(1+2d)\le i(h(H))+(1-\theta)\tau(H)$. This contradicts Corollary~\ref{cor:bounded} for $d\ge d_0$, because $h(H)$ has maximum degree at most $\max(d,3)$ and $d\ge3$.
-\end{proof}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrr}
+\hline
+Family & Inst. & Non-bip. & $\tau$ known & Optimal & $\max\frac{|C|}{\tau}$ & $\max\frac{|C|}{|X|{+}\nu}$ & Below & $\max\frac{|C|}{L}$ \\
+\hline
+OCT modulator, $k=0$ & 12 & 0 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+OCT modulator, $k=1$ & 12 & 11 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+OCT modulator, $k=2$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+OCT modulator, $k=4$ & 12 & 12 & 12 & 11 & 1.0004 & 1.0004 & 0 & 1.0004 \\
+OCT modulator, $k=8$ & 12 & 12 & 12 & 10 & 1.0004 & 1.0004 & 0 & 1.0004 \\
+OCT modulator, $k=12$ & 12 & 12 & 10 & 10 & 1.0000 & 1.0002 & 0 & 1.0020 \\
+OCT modulator, $k=16$ & 12 & 12 & 8 & 7 & 1.0020 & 1.0020 & 0 & 1.0036 \\
+\hline
+Odd-cycle edges, $q=1$ & 12 & 11 & 12 & 11 & 1.0009 & 1.0009 & 0 & 1.0009 \\
+Odd-cycle edges, $q=2$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+Odd-cycle edges, $q=4$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+Odd-cycle edges, $q=8$ & 10 & 10 & 10 & 10 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+Odd-cycle edges, $q=20$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0004 & 2 & 1.0028 \\
+Odd-cycle edges, $q=60$ & 12 & 12 & 7 & 6 & 1.0038 & 1.0038 & 3 & 1.0096 \\
+\hline
+$\delta$-almost-bipartite, $\delta=0.01$ & 12 & 12 & 8 & 7 & 1.0022 & 1.0022 & 2 & 1.0100 \\
+$\delta$-almost-bipartite, $\delta=0.02$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0012 & 2 & 1.0204 \\
+$\delta$-almost-bipartite, $\delta=0.05$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0004 & 2 & 1.0500 \\
+$\delta$-almost-bipartite, $\delta=0.10$ & 12 & 12 & 4 & 4 & 1.0000 & 1.0002 & 4 & 1.1000 \\
+$\delta$-almost-bipartite, $\delta=0.20$ & 12 & 12 & 4 & 4 & 1.0000 & 1.0002 & 4 & 1.2000 \\
+\hline
+Planted near-half, $\delta=0.02$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 4 & 4 & 1.0000 & 1.0000 & 2 & 1.0393 \\
+Planted near-half, $\delta=0.02$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 4 & 4 & 1.0000 & 1.0000 & 2 & 1.0392 \\
+Planted near-half, $\delta=0.05$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0000 & 4 & 1.0898 \\
+Planted near-half, $\delta=0.05$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0000 & 3 & 1.0963 \\
+Planted near-half, $\delta=0.10$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 4 & 4 & 1.0000 & 1.0000 & 2 & 1.0049 \\
+Planted near-half, $\delta=0.10$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0267 & 2 & 1.2321 \\
+\hline
+All & 250 & 236 & 189 & 182 & 1.0038 & 1.0267 & 34 & 1.2321 \\
+\hline
+\end{tabular}
+\caption{The cover $C$ returned by Salvador on $250$ graphs with a known set $X$. \emph{Inst.}: instances run; \emph{Non-bip.}: instances whose graph is not bipartite; \emph{$\tau$ known}: instances with the optimum known; \emph{Optimal}: instances among those with $|C|=\tau$; $\max|C|/\tau$ is taken over the instances with $\tau$ known; $|X|{+}\nu$ is the planted cover $|X|+\nu(G-X)$; \emph{Below}: instances with $|C|<|X|+\nu(G-X)$; $L$ is the lower bound described above. For the planted near-half family $X=J$.}\label{tab:data}
+\end{table}
+In Table~\ref{tab:data}, the returned cover $C$ is optimal on $182$ of the $189$ instances with $\tau$ known, with largest ratio $1.0038$, on an instance of the odd-cycle family with $q=60$ and $n=1000$ ($529$ against $527$). Over all $250$ instances, $|C|\le1.0267\,(|X|+\nu(G-X))$, and $|C|<|X|+\nu(G-X)$ on $34$ of them. The largest ratio $|C|/(|X|+\nu(G-X))$, $1.0267$, is on an instance of the planted near-half family with $\delta=0.10$, $d_{\mathrm{in}}=2.0$ and $n=1000$ where $\tau$ is not known: $|C|=616$, $|X|+\nu(G-X)=600$ and $L=534$. The largest ratio $|C|/L$, $1.2321$, is on an instance of the same family with $n=5000$, where $|C|=3079$, $|X|+\nu(G-X)=3000$ and $L=2499$.
 \section{Lean formalization}\label{sec:lean}
-The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes the definitions of Section~\ref{sec:gadget}, Lemma~\ref{lem:gadget}, Lemma~\ref{lem:decode}, Lemma~\ref{lem:construction}, Proposition~\ref{prop:identity} and Theorem~\ref{thm:ratio}, for a finite simple graph $H$ on a finite vertex type.
-The graph $h(H)$ is \texttt{PerfectMIS.hOf H} on the vertex type $V\oplus(\mathrm{edges}\times\mathrm{Gad})$, where \texttt{Gad} has the six gadget vertices; the order of the ends of every edge is a choice (\texttt{PerfectMIS.src}, \texttt{PerfectMIS.tgt}). The statements compared by the Lean comparator are \texttt{vc\_decode} (Lemma~\ref{lem:decode}, with the vertex cover property and the inequality $|C_D|+2m\le|D|$), \texttt{vc\_exists\_ids} (Lemma~\ref{lem:construction}), \texttt{vc\_ids\_identity} (Proposition~\ref{prop:identity}) and \texttt{vc\_decode\_ratio} (Theorem~\ref{thm:ratio}); \texttt{vc\_decode\_two\_sub\_epsilon} is the directly derived $2-\varepsilon$ spelling of the last statement.
-Not formalized in Lean are the size and degree counts of $h(H)$ in Section~\ref{sec:gadget}, the linear running time of the decoding, the hardness assumptions, the Unique Games Conjecture, and the conclusions of Theorem~\ref{thm:conditional}, Corollary~\ref{cor:ugc}, Corollary~\ref{cor:bounded} and Corollary~\ref{cor:mult}, which are implications between complexity statements.
+The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction} and \ref{lem:lower} and Theorems~\ref{thm:additive} and \ref{thm:ratio}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has two modules.
+\begin{itemize}
+\item \texttt{AlmostBip.Basic} defines:
+\begin{itemize}
+\item \texttt{IsCover};
+\item \texttt{CoversOutside};
+\item \texttt{IsMinCoverOutside};
+\item \texttt{BipartiteOutside}.
+\end{itemize}
+\item \texttt{AlmostBip.Modulator} contains:
+\begin{itemize}
+\item \texttt{cover\_union};
+\item \texttt{restrict\_cover};
+\item \texttt{lower\_bound\_outside};
+\item \texttt{additive\_bound};
+\item \texttt{ratio\_bound\_cert};
+\item \texttt{two\_minus\_eps}.
+\end{itemize}
+\end{itemize}
+The statements compared by the Lean comparator are:
+\begin{itemize}
+\item \texttt{cover\_union};
+\item \texttt{additive\_bound};
+\item \texttt{ratio\_bound\_cert};
+\item \texttt{two\_minus\_eps}.
+\end{itemize}
+The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
+Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times, the Salvador algorithm, and the data of Section~\ref{sec:data}.
 \section*{Acknowledgments}
-The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI tool used in this work. The author used Claude Sonnet 5.5 to assist in deriving the proofs, in writing the Lean 4 formalization, and in preparing this manuscript. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
-\bibliographystyle{plainurl}
+The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI tool used in this work.
+\bibliographystyle{amsplain}
 \bibliography{biblio}
 \end{document}

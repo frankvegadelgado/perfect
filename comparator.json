@@ -2,10 +2,10 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "PerfectMIS.Public.vc_exists_ids",
-    "PerfectMIS.Public.vc_decode",
-    "PerfectMIS.Public.vc_ids_identity",
-    "PerfectMIS.Public.vc_decode_ratio"
+    "AlmostBip.Public.cover_union",
+    "AlmostBip.Public.additive_bound",
+    "AlmostBip.Public.ratio_bound_cert",
+    "AlmostBip.Public.two_minus_eps"
   ],
   "definition_names": [],
   "permitted_axioms": [
