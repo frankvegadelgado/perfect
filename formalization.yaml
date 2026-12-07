@@ -44,7 +44,7 @@ automation:
 
 review:
   status: "self-assessed"
-  notes: "Checked by the author alone, not independently reviewed. The mechanical basis is the Lean kernel check (lake build) and the Comparator run of Solution.lean against Challenge.lean in GitHub Actions."
+  notes: "Checked by the author alone, not independently reviewed. The author reviewed the formal statements in Challenge.lean, the manuscript and the AI-assisted content, as the manuscript states. The mechanical basis is the Lean kernel check (lake build) and the Comparator run of Solution.lean against Challenge.lean in GitHub Actions."
 
 repository:
   role: substantive-development

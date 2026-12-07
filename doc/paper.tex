@@ -305,14 +305,17 @@ All & 251 & 189 & 115 & 78 & 1.0211 & 69 & 401 & 86/86 & 86/86 & 9/9 \\
 \end{tabular}
 \caption{The cover $D\cup X$ returned by $c_0$ with the modulator $X$ supplied, on the instances of Table~\ref{tab:core}. \emph{Exact}: instances in which the Hopcroft--Karp phases of $c_0$ ended with a maximum matching, so that $D$ is a minimum cover of $G-X$; \emph{$\tau$ known}, \emph{Opt.}: instances with the optimum known, and among them those with $|D\cup X|=\tau$; \emph{Impr.}, \emph{Saved}: instances in which the cover of Theorem~\ref{thm:core} with reference $D\cup X$ is smaller than $D\cup X$, and $\sum(|D\cup X|-|S|)$; \emph{Add.}: among the exact instances with $\tau$ known, those with $|D\cup X|\le\tau+|X|$ (Theorem~\ref{thm:additive}); \emph{Ratio}: those with $|D\cup X|\le(1+|X|/|D|)\,\tau$ (Theorem~\ref{thm:ratio}); \emph{Single}: among the instances with $X=\emptyset$ and $G$ bipartite, those in which the natural order has $|X|+\nu(G-X)$ vertices (Corollary~\ref{cor:c9exact}).}\label{tab:c0core}
 \end{table}
-\section{Lean verification}\label{sec:lean}
-The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction}, \ref{lem:lower}, \ref{lem:c9valid} and \ref{lem:layer0}, Theorems~\ref{thm:additive}, \ref{thm:ratio}, \ref{thm:ensemble}, \ref{thm:c9}, \ref{thm:core} and \ref{thm:large} and Corollaries~\ref{cor:c9eps}, \ref{cor:c9exact} and \ref{cor:defect}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has five modules.
-The module \texttt{AlmostBip.Basic} defines \texttt{IsCover}, \texttt{CoversOutside}, \texttt{IsMinCoverOutside} and \texttt{BipartiteOutside}. The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
-The module \texttt{AlmostBip.Modulator} proves Lemma~\ref{lem:union} (\texttt{cover\_union}), Lemma~\ref{lem:restriction} (\texttt{restrict\_cover}), Lemma~\ref{lem:lower} (\texttt{lower\_bound\_outside}), Theorem~\ref{thm:additive} (\texttt{additive\_bound}) and Theorem~\ref{thm:ratio} (\texttt{ratio\_bound\_cert} and \texttt{two\_minus\_eps}), and Theorem~\ref{thm:large} (\texttt{modulator\_large\_of\_not\_two\_minus\_eps}). It also defines the contract of Salvador's $c_0$: \texttt{IsC0Output} says that $D$ covers $G-X$ and the returned set is $D\cup X$, with \texttt{c0\_output\_cover} proving that it is a vertex cover; \texttt{IsC0Certificate} adds that $D$ is a minimum cover of $G-X$, with \texttt{c0\_cover} and \texttt{c0\_two\_minus\_eps} proving the cover property and the $2-\varepsilon$ bound and \texttt{c0\_output\_of\_certificate} showing that a certificate is an output. Theorem~\ref{thm:ensemble} is \texttt{two\_minus\_eps\_of\_ensemble\_choice}, with the definitions \texttt{IsNonIncreasingCover} and \texttt{IsEnsembleChoice}.
-The module \texttt{AlmostBip.Layers} defines \texttt{IsEdgeSet}, \texttt{IsLayer}, \texttt{CoversPairs}, \texttt{IsMinCoverPairs}, \texttt{residual} and the run \texttt{Run} of the layers of $c_9$. It proves Lemma~\ref{lem:c9valid} (\texttt{run\_cover}), the size bound \texttt{run\_card\_le}, Theorem~\ref{thm:c9} (\texttt{c9\_almost\_bip}), Corollary~\ref{cor:c9eps} (\texttt{c9\_two\_minus\_eps}), Corollary~\ref{cor:c9exact} (\texttt{c9\_exact\_single\_layer}) and Lemma~\ref{lem:layer0} (\texttt{layer0\_contains}).
-The module \texttt{AlmostBip.CitedResults} states the two hypotheses of the theorems of \texttt{AlmostBip.Layers} and proves what follows from them: \texttt{KonigGuarantee}, the cited guarantee that the bipartite routine returns a minimum cover of a layer whose last Hopcroft--Karp phase finds no augmenting path~\cite{Konig1931,HopcroftKarp1973,VegaSalvador2026}; \texttt{LayerZeroAgreement}, the hypothesis that the first layer contains every edge of $G-X$; \texttt{HasColouring}, \texttt{run\_weaken} and \texttt{layerZeroAgreement\_of\_colouring}; and \texttt{c9\_almost\_bip\_cited}, Theorem~\ref{thm:c9} from these two hypotheses. This module is not part of the comparison below.
-The module \texttt{AlmostBip.CoreOptimal} proves Corollary~\ref{cor:defect} (\texttt{c9\_defect}), defines \texttt{AgreeOn} and \texttt{IsCoreOptimal}, and proves the three parts of Theorem~\ref{thm:core}: \texttt{exists\_core\_optimal}, \texttt{core\_optimal\_empty} and \texttt{core\_optimal\_erase}, which \texttt{c9\_core\_optimal} combines with Corollary~\ref{cor:defect}.
-The file \texttt{Challenge.lean} imports only Mathlib and contains the definitions and proofs of the modules \texttt{Basic}, \texttt{Modulator}, \texttt{Layers} and \texttt{CoreOptimal}, followed by the statements compared by the Lean comparator, in the namespace \texttt{AlmostBip.Public}; the file \texttt{Solution.lean} proves the same statements from the project modules. The $22$ statements are:
+\section{Lean formalization}\label{sec:lean}
+The Lean 4 development in the GitHub repository \texttt{frankvegadelgado/perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction} and \ref{lem:lower} and Theorems~\ref{thm:additive}, \ref{thm:ratio} and \ref{thm:c9}, Lemmas~\ref{lem:c9valid} and \ref{lem:layer0} and Corollaries~\ref{cor:c9eps}, \ref{cor:c9exact} and \ref{cor:defect} and Theorem~\ref{thm:core}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has five modules.
+\begin{itemize}
+\item \texttt{AlmostBip.Basic} defines:
+\begin{itemize}
+\item \texttt{IsCover};
+\item \texttt{CoversOutside};
+\item \texttt{IsMinCoverOutside};
+\item \texttt{BipartiteOutside}.
+\end{itemize}
+\item \texttt{AlmostBip.Modulator} contains:
 \begin{itemize}
 \item \texttt{cover\_union};
 \item \texttt{restrict\_cover};
@@ -320,25 +323,50 @@ The file \texttt{Challenge.lean} imports only Mathlib and contains the definitio
 \item \texttt{additive\_bound};
 \item \texttt{ratio\_bound\_cert};
 \item \texttt{two\_minus\_eps};
-\item \texttt{modulator\_large\_of\_not\_two\_minus\_eps};
-\item \texttt{c0\_cover};
-\item \texttt{c0\_output\_cover};
-\item \texttt{c0\_output\_of\_certificate};
-\item \texttt{c0\_two\_minus\_eps};
-\item \texttt{two\_minus\_eps\_of\_ensemble\_choice};
-\item \texttt{c9\_cover};
+\item \texttt{modulator\_large\_of\_not\_two\_minus\_eps}, Theorem~\ref{thm:large}.
+\item \texttt{IsC0Output}, \texttt{c0\_output\_cover}, the output of $c_0$ (a cover of $G-X$ together with $X$) and its validity; \texttt{IsC0Certificate}, \texttt{c0\_cover} and \texttt{c0\_two\_minus\_eps}, the case in which $D$ is minimum and its consequence.
+\item \texttt{IsNonIncreasingCover}, \texttt{IsEnsembleChoice} and \texttt{two\_minus\_eps\_of\_ensemble\_choice}, Theorem~\ref{thm:ensemble}.
+\end{itemize}
+\item \texttt{AlmostBip.Layers} contains:
+\begin{itemize}
+\item \texttt{IsEdgeSet}, \texttt{IsLayer}, \texttt{CoversPairs}, \texttt{IsMinCoverPairs}, \texttt{residual}, \texttt{Run};
+\item \texttt{run\_cover};
+\item \texttt{run\_card\_le};
 \item \texttt{c9\_almost\_bip};
 \item \texttt{c9\_two\_minus\_eps};
 \item \texttt{c9\_exact\_single\_layer};
-\item \texttt{layer0\_contains};
-\item \texttt{c9\_defect};
-\item \texttt{exists\_core\_optimal};
-\item \texttt{core\_optimal\_empty};
-\item \texttt{core\_optimal\_erase};
-\item \texttt{c9\_core\_optimal};
+\item \texttt{layer0\_contains}.
 \end{itemize}
-GitHub Actions builds the modules and runs the comparison.
-Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times, the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), the hardness results of Section~\ref{sec:ugc}, and the data of Section~\ref{sec:data}.
+\item \texttt{AlmostBip.CitedResults} states the two hypotheses of the theorems of \texttt{AlmostBip.Layers} and proves what follows from them:
+\begin{itemize}
+\item \texttt{KonigGuarantee}, the cited guarantee that the bipartite routine returns a minimum cover of a layer whose last Hopcroft--Karp phase finds no augmenting path~\cite{Konig1931,HopcroftKarp1973,VegaSalvador2026};
+\item \texttt{LayerZeroAgreement}, the hypothesis that the first layer contains every edge of $G-X$;
+\item \texttt{HasColouring}, \texttt{run\_weaken} and \texttt{layerZeroAgreement\_of\_colouring};
+\item \texttt{c9\_almost\_bip\_cited}, Theorem~\ref{thm:c9} from these two hypotheses.
+\end{itemize}
+\item \texttt{AlmostBip.CoreOptimal} contains:
+\begin{itemize}
+\item \texttt{c9\_defect}, Corollary~\ref{cor:defect};
+\item \texttt{AgreeOn}, \texttt{IsCoreOptimal};
+\item \texttt{exists\_core\_optimal}, \texttt{core\_optimal\_empty}, \texttt{core\_optimal\_erase};
+\item \texttt{c9\_core\_optimal}, Theorem~\ref{thm:core}.
+\end{itemize}
+\end{itemize}
+The statements compared by the Lean comparator are:
+\begin{itemize}
+\item \texttt{cover\_union};
+\item \texttt{additive\_bound};
+\item \texttt{ratio\_bound\_cert};
+\item \texttt{two\_minus\_eps};
+\item \texttt{modulator\_large\_of\_not\_two\_minus\_eps};
+\item \texttt{c9\_cover};
+\item \texttt{c9\_almost\_bip};
+\item \texttt{c9\_exact\_single\_layer};
+\item \texttt{layer0\_contains};
+\item \texttt{c9\_core\_optimal}.
+\end{itemize}
+The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
+Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times, the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), and the data of Section~\ref{sec:data}.
 \section*{Acknowledgments}
 The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI tool used in this work. The author used Claude Sonnet 5.5 to assist in deriving the proofs, in writing the Lean 4 formalization, and in preparing this manuscript. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
 \bibliographystyle{plainurl}
