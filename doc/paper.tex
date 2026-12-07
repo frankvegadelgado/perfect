@@ -19,13 +19,13 @@
 \raggedbottom
 \begin{document}
 \begin{abstract}
-Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. Salvador version 0.1.7 implements this as the optional certificate strategy $c_0$: it validates $X$, solves the bipartite remainder exactly by matching and K\H{o}nig's theorem, and lets the final ensemble retain any no-larger refinement. This certificate path is polynomial, not linear, because the exact matching step has Hopcroft--Karp complexity $O(m\sqrt n)$.
+Let $X$ be a set of vertices of a graph $G$ such that $G-X$ is bipartite. We prove that a minimum vertex cover $D$ of $G-X$, together with $X$, is a vertex cover of $G$ with at most $\tau(G)+|X|$ vertices, that $|D|\le\tau(G)$, and hence that the cover $D\cup X$ has ratio at most $1+|X|/|D|$ and at most $2-\varepsilon$ whenever $|X|\le(1-\varepsilon)\tau(G)$. These statements are formalized in Lean 4 and checked by the Lean kernel. Salvador version 0.1.7 implements this as the optional certificate strategy $c_0$: it validates $X$, solves the bipartite remainder by the minimum maximal matching, at most eight Hopcroft--Karp phases and K\H{o}nig's construction, and lets the final ensemble retain any no-larger refinement. This certificate path runs in linear time, since every phase takes $O(n+m)$; the remainder cover is minimum, and the theorems below apply to it, when the last phase finds no augmenting path.
 \end{abstract}
 \maketitle
 \section{Introduction}
 All graphs are finite and simple. A set $C$ of vertices of a graph $G$ is a vertex cover if every edge has an end in $C$, and $\tau(G)$ is the smallest size of a vertex cover. A set $X$ of vertices is an odd cycle transversal of $G$ when $G-X$ is bipartite. By K\H{o}nig's theorem~\cite{Konig1931} a minimum vertex cover of a bipartite graph has as many vertices as a maximum matching, and it is found in polynomial time, for instance by the algorithm of Hopcroft and Karp~\cite{HopcroftKarp1973}.
-Salvador has linear-time heuristic strategies $c_1,\dots,c_{17}$ and, in version 0.1.7, an optional certificate strategy $c_0$~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Without a supplied modulator, $c_0$ falls back to the linear maximal-matching cover. With a supplied modulator it computes an exact cover of the bipartite remainder, so the X-aware route is polynomial rather than linear. Among the other strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
-This paper isolates what can be proved about a cover built from an odd cycle transversal, and reports the covers of Salvador on graphs that have one. Section~\ref{sec:modulator} proves the bounds for $D\cup X$ and for an ensemble that retains an improvement of this certificate, Section~\ref{sec:layers} proves a conditional bound for the strategy $c_9$ of Salvador, Section~\ref{sec:data} reports the computed data, and Section~\ref{sec:lean} describes the Lean formalization. In this paper $X$ is part of the construction of $D\cup X$; the data of Section~\ref{sec:data} concern the cover returned by Salvador, which is not given $X$.
+Salvador has linear-time heuristic strategies $c_1,\dots,c_{17}$ and, in version 0.1.7, an optional certificate strategy $c_0$~\cite{VegaSalvador2026,VegaSalvadorPackage2026}. Without a supplied modulator, $c_0$ falls back to the linear maximal-matching cover. With a supplied modulator it computes a cover of the bipartite remainder by the linear-time bipartite routine of $c_9$, which is a minimum cover when its last Hopcroft--Karp phase finds no augmenting path, so the X-aware route runs in linear time. Among the other strategies, $c_2$ takes the matched vertices of a maximal matching, $c_9$ solves bipartite components by a matching and K\H{o}nig's theorem and splits a non-bipartite component into bipartite layers, and $c_{10}$ and $c_{12}$ solve bipartite components and bounded-treewidth parts exactly~\cite{VegaSalvador2026}. Under the Unique Games Conjecture, Khot and Regev proved that no fixed ratio $2-\varepsilon$ is achievable in polynomial time unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same $2-\varepsilon$ hardness holds even when the graph is almost bipartite~\cite{BansalKhot2010}.
+This paper isolates what can be proved about a cover built from an odd cycle transversal, and reports the covers of Salvador on graphs that have one. Section~\ref{sec:modulator} proves the bounds for $D\cup X$ and for an ensemble that retains an improvement of this certificate, Section~\ref{sec:layers} proves a conditional bound for the strategy $c_9$ of Salvador, Section~\ref{sec:ugc} states the implication for the Unique Games Conjecture, Section~\ref{sec:data} reports the computed data, and Section~\ref{sec:lean} describes the Lean formalization. In this paper $X$ is part of the construction of $D\cup X$; the data of Section~\ref{sec:data} concern the cover returned by Salvador, which is not given $X$.
 \section{Covering the bipartite remainder and adding the modulator}\label{sec:modulator}
 Let $G$ be a graph and $X$ a set of vertices. A set $S$ \emph{covers $G-X$} when every edge with both ends outside $X$ has an end in $S$; a \emph{minimum cover of $G-X$} is such a set of smallest size.
 \begin{lemma}[Union]\label{lem:union}
@@ -72,12 +72,10 @@ The selection property gives $|T|\le|I|\le|D\cup X|$. The second part of Theorem
 The theorem gives a certified extension of an ensemble such as Salvador when an odd cycle transversal is supplied: compute $D$ on $G-X$, include $D\cup X$ (or any local-search improvement of it) among the candidates, and retain the smallest candidate. Other candidates, including $c_9$, can improve the returned cover but are not needed for this bound. This does not claim the bound for the unmodified Salvador package, which is not given $X$.
 
 \subsection{The $c_0$ certificate path in Salvador 0.1.7}
-The implementation receives a graph and an optional vertex set $X$. It first removes loops and isolates, intersects $X$ with the remaining vertices, and verifies by a breadth-first two-colouring that $G-X$ is bipartite. It then processes every connected component of $G-X$: it constructs a bipartition, computes a maximum matching, and applies K\H{o}nig's alternating-path construction to obtain a minimum vertex cover $D$ of that component. The union of these component covers with $X$ is $c_0=D\cup X$. An invalid supplied $X$ is rejected rather than treated as a certificate.
+The implementation receives a graph and an optional vertex set $X$. It first removes loops and isolates, intersects $X$ with the remaining vertices, and verifies by a two-colouring that $G-X$ is bipartite, which also gives the two sides. It then solves $G-X$ with the bipartite routine of $c_9$: the NetworkX minimum maximal matching, at most eight Hopcroft--Karp phases, and K\H{o}nig's alternating-path construction with each side as the top side, keeping the smaller cover $D$. The union of $D$ with $X$ is $c_0=D\cup X$; it is a vertex cover of $G$ for every matching, and $D$ is a minimum vertex cover of $G-X$ when the last phase finds no augmenting path. An invalid supplied $X$ is rejected rather than treated as a certificate.
 
-The validation, components, colouring, K\H{o}nig conversion, union and the subsequent non-increasing local refinement are linear in the input size. The maximum-matching calls dominate: Hopcroft--Karp gives total time $O(m\sqrt n)$ over the components, so $c_0$ with a modulator is not a linear-time strategy. The final strategy $c_{17}$ refines every candidate without increasing its size and returns the smallest refined candidate. Thus its selected cover is no larger than the refined $c_0$ cover, which is no larger than $c_0$. Theorem~\ref{thm:ensemble} therefore applies directly. In the Lean development this implementation contract is named \texttt{IsC0Certificate}; the checked theorem \texttt{c0\_two\_minus\_eps} is exactly the $2-\varepsilon$ consequence of that contract. No claim is made that an algorithm can find a suitably small modulator $X$ in linear time.
+The validation, colouring, minimum maximal matching, each of the at most eight phases, K\H{o}nig conversion, union and the subsequent non-increasing local refinement take $O(n+m)$ time each, so $c_0$ with a modulator is a linear-time strategy. The final strategy $c_{17}$ refines every candidate without increasing its size and returns the smallest refined candidate. Thus its selected cover is no larger than the refined $c_0$ cover, which is no larger than $c_0$. Theorem~\ref{thm:ensemble} therefore applies directly when the last phase of $c_0$ finds no augmenting path. In the Lean development this implementation contract is named \texttt{IsC0Certificate}; the checked theorem \texttt{c0\_two\_minus\_eps} is exactly the $2-\varepsilon$ consequence of that contract. No claim is made that an algorithm can find a suitably small modulator $X$ in linear time.
 
-\paragraph{Complexity-theoretic scope.}
-An OpenAI preprint dated September 2026 claims a proof of the Unique Games Conjecture~\cite{OpenAIUGC2026}. Even if that result is accepted as establishing UGC, $c_0$ does not break the resulting $2-\varepsilon$ hardness barrier and does not imply $\mathrm P=\mathrm{NP}$. The reason is the additional witness input: $c_0$ is guaranteed only after it is given a valid $X$ satisfying $|X|\le(1-\varepsilon)\tau(G)$. It neither finds such an $X$ nor proves that every instance in the hardness promise comes with $X$ as part of the algorithmic input. The formal theorem is consequently a witness-aided certificate theorem, not an unconditional polynomial-time $2-\varepsilon$ approximation algorithm for the almost-bipartite promise class. An unconditional algorithm of the latter kind, under the relevant hardness assumptions, would be a qualitatively different result.
 \section{The bipartite layers of the strategy $c_9$}\label{sec:layers}
 The strategy $c_9$ of Salvador splits the edges of a component into \emph{layers} $B_1,\dots,B_t$: a breadth-first majority $2$-colouring $\chi$ is computed, the edges whose ends receive different colours form the first layer, and the same is done on the remaining edges until none is left~\cite{VegaSalvador2026}. For an order of the layers, the cover is built by a \emph{run}: $S_0=\emptyset$ and $S_i=S_{i-1}\cup A_i$, where $A_i$ is returned by the bipartite routine on the \emph{residual} of the $i$-th layer, the edges of the layer with no end in $S_{i-1}$. By K\H{o}nig's construction the routine returns a minimum cover of the residual when the last Hopcroft--Karp phase finds no augmenting path~\cite{VegaSalvador2026}. A run is \emph{exact} when every $A_i$ is a minimum cover of the residual of the $i$-th layer. All layers consist of edges of $G$.
 \begin{lemma}[Validity]\label{lem:c9valid}
@@ -127,9 +125,30 @@ Let $T$ be a vertex cover of $G$ and $R$ a set of vertices.
 \begin{proof}
 (1) $T$ is a vertex cover with $T\cap R=T\cap R$, so the set of sizes of such covers is nonempty; take a cover $S$ of least size in it. (2) The condition $S'\cap\emptyset=T\cap\emptyset$ holds for every cover $S'$. (3) For $v\in S\setminus R$, $S\setminus\{v\}$ has the same intersection with $R$ as $S$ and fewer vertices, so it is not a vertex cover. (4) Follows from (1) and Corollary~\ref{cor:defect}.
 \end{proof}
+\section{Implication for the Unique Games Conjecture}\label{sec:ugc}
+Khot and Regev proved that, under the Unique Games Conjecture (UGC), for every $\varepsilon>0$ there is no polynomial-time $(2-\varepsilon)$-approximation algorithm for vertex cover unless $\mathrm P=\mathrm{NP}$~\cite{KhotRegev2008}, and Bansal and Khot proved that the same holds on almost bipartite graphs~\cite{BansalKhot2010}. An OpenAI preprint dated September 2026 claims a proof of UGC~\cite{OpenAIUGC2026}. These three results are cited and are used here only as hypotheses; none of them is proved or formalized in this paper. Let $\mathcal A$ be the class of almost bipartite graphs to which the result of Bansal and Khot applies, and for $\varepsilon>0$ let $\mathcal P_\varepsilon$ be the set of pairs $(G,X)$ with $G-X$ bipartite and $|X|\le(1-\varepsilon)\tau(G)$.
+\begin{theorem}[Witness-aided approximation]\label{thm:witness}
+Let $\varepsilon>0$. There is a polynomial-time algorithm that, given a pair $(G,X)\in\mathcal P_\varepsilon$ with $G-X$ bipartite, returns a vertex cover of $G$ with at most $(2-\varepsilon)\tau(G)$ vertices.
+\end{theorem}
+\begin{proof}
+Compute a minimum vertex cover $D$ of the bipartite graph $G-X$ by K\H{o}nig's theorem and the algorithm of Hopcroft and Karp~\cite{Konig1931,HopcroftKarp1973}, and return $D\cup X$. By Theorem~\ref{thm:ratio}, $D\cup X$ is a vertex cover of $G$ with at most $(2-\varepsilon)\tau(G)$ vertices.
+\end{proof}
+\begin{theorem}[Large modulators]\label{thm:large}
+Let $G$ be a graph, $X$ a set of vertices such that $G-X$ is bipartite, $D$ a minimum vertex cover of $G-X$, $C$ a vertex cover of $G$ and $\varepsilon\in\mathbb Q$. If $|D\cup X|>(2-\varepsilon)|C|$, then $|X|>(1-\varepsilon)|C|$. In particular, if $|D\cup X|>(2-\varepsilon)\tau(G)$, then $|X|>(1-\varepsilon)\tau(G)$.
+\end{theorem}
+\begin{proof}
+This is the contrapositive of Theorem~\ref{thm:ratio}: if $|X|\le(1-\varepsilon)|C|$, then $|D\cup X|\le(2-\varepsilon)|C|$.
+\end{proof}
+\begin{corollary}[Computing a small modulator]\label{cor:ugc}
+Let $\varepsilon>0$. If there is a polynomial-time algorithm that, for every graph $G\in\mathcal A$, returns a set $X$ with $G-X$ bipartite and $|X|\le(1-\varepsilon)\tau(G)$, then there is a polynomial-time $(2-\varepsilon)$-approximation algorithm for vertex cover on $\mathcal A$. Consequently, if UGC holds, then no such algorithm exists unless $\mathrm P=\mathrm{NP}$.
+\end{corollary}
+\begin{proof}
+On input $G\in\mathcal A$, run the given algorithm to obtain $X$, so that $(G,X)\in\mathcal P_\varepsilon$, and apply Theorem~\ref{thm:witness}. The second statement follows from the result of Bansal and Khot~\cite{BansalKhot2010}.
+\end{proof}
+Theorem~\ref{thm:witness} and Corollary~\ref{cor:ugc} concern algorithms that receive $X$ as input or compute it; they make no claim for an algorithm that receives only $G$ and returns a cover, such as Salvador without a supplied modulator. The statement of Theorem~\ref{thm:large} is formalized in Lean 4 as \texttt{modulator\_large\_of\_not\_two\_minus\_eps}; the running time in Theorem~\ref{thm:witness} and the hardness results are not formalized.
 \section{Computed data: Salvador on graphs with a known odd cycle transversal}\label{sec:data}
-The script \texttt{car/car\_almost\_bipartite.py} of the Salvador repository~\cite{VegaSalvadorPackage2026} was run with the option \texttt{--max-n 20000} on Salvador $0.1.6$, Python $3.12.3$ and NetworkX $3.7$ on Windows 11, with seed $20261207$. It builds graphs with $n\in\{200,1000,5000,20000\}$ vertices with a known set $X$ such that $G-X$ is bipartite, shuffles the labels and runs the whole ensemble; $X$ is never given to Salvador. The four families are: a random bipartite graph with average degree $3$ or $8$ plus $k$ new vertices, each joined to $2\deg$ random vertices of the bipartite part and to each other with probability $1/2$ (\emph{OCT modulator}); a random bipartite graph plus $q$ random edges inside one side, with $X$ one end of every added edge (\emph{odd-cycle edges}); a random bipartite graph on $(1-\delta)n$ vertices plus $\delta n$ new vertices attached in the same way (\emph{$\delta$-almost-bipartite}); and an independent set $I$ of $(1/2-\delta)n$ vertices, a set $J$ of the other $(1/2+\delta)n$ vertices, random edges between $I$ and $J$ of average degree $6$ and random edges inside $J$ of average degree $d_{\mathrm{in}}$, with $X=J$ (\emph{planted near-half}). Two instances were generated for every setting at $n=200$ and $n=1000$, and one at $n=5000$ and $n=20000$, except the planted near-half family, with one at every size. An instance is skipped when Salvador needs more than $120$ seconds; the two instances of the odd-cycle family with $q=8$ and $n=20000$ were skipped, and $250$ instances were completed.
-The optimum $\tau$ is computed for reference only. When $|X|\le8$ it is computed exactly by trying every independent set $S$ of $G[X]$ as the vertices of $X$ left out of the cover, forcing the neighbours of $S$ into the cover and solving the bipartite remainder by K\H{o}nig's theorem. Otherwise, when $n\le1300$, an integer program (HiGHS, $60$ seconds) is used. The optimum $\tau$ was obtained on $189$ of the $250$ instances: $114$ by enumeration, $71$ by the integer program, three because the linear relaxation equals $|X|+\nu(G-X)$ and one because the bounds of the integer program meet. The planted cover is $|X|+\nu(G-X)$, an upper bound on $\tau$, and $L$ is the larger of the linear relaxation and the dual bound of the integer program, a lower bound on $\tau$.
+The script \texttt{car/car\_almost\_bipartite.py} of the Salvador repository~\cite{VegaSalvadorPackage2026} was run with the option \texttt{--max-n 20000} on Salvador $0.1.7$, Python $3.12.3$ and NetworkX $3.7$ on Windows 11, with seed $20261207$. It builds graphs with $n\in\{200,1000,5000,20000\}$ vertices with a known set $X$ such that $G-X$ is bipartite, shuffles the labels and runs the whole ensemble; $X$ is never given to Salvador. The four families are: a random bipartite graph with average degree $3$ or $8$ plus $k$ new vertices, each joined to $2\deg$ random vertices of the bipartite part and to each other with probability $1/2$ (\emph{OCT modulator}); a random bipartite graph plus $q$ random edges inside one side, with $X$ one end of every added edge (\emph{odd-cycle edges}); a random bipartite graph on $(1-\delta)n$ vertices plus $\delta n$ new vertices attached in the same way (\emph{$\delta$-almost-bipartite}); and an independent set $I$ of $(1/2-\delta)n$ vertices, a set $J$ of the other $(1/2+\delta)n$ vertices, random edges between $I$ and $J$ of average degree $6$ and random edges inside $J$ of average degree $d_{\mathrm{in}}$, with $X=J$ (\emph{planted near-half}). Two instances were generated for every setting at $n=200$ and $n=1000$, and one at $n=5000$ and $n=20000$, except the planted near-half family, with one at every size. An instance is skipped when Salvador needs more than $120$ seconds; the two instances of the odd-cycle family with $q=8$ and $n=20000$ were skipped, and $250$ instances were completed.
+The optimum $\tau$ is computed for reference only. When $|X|\le8$ it is computed exactly by trying every independent set $S$ of $G[X]$ as the vertices of $X$ left out of the cover, forcing the neighbours of $S$ into the cover and solving the bipartite remainder by K\H{o}nig's theorem. Otherwise, when $n\le1300$, an integer program (HiGHS, $60$ seconds) is used. The optimum $\tau$ was obtained on $190$ of the $250$ instances: $114$ by enumeration, $73$ by the integer program and three because the linear relaxation equals $|X|+\nu(G-X)$. The planted cover is $|X|+\nu(G-X)$, an upper bound on $\tau$, and $L$ is the larger of the linear relaxation and the dual bound of the integer program, a lower bound on $\tau$.
 \begin{table}[h]
 \centering
 \footnotesize\setlength{\tabcolsep}{3pt}
@@ -140,37 +159,38 @@ Family & Inst. & Non-bip. & $\tau$ known & Optimal & $\max\frac{|C|}{\tau}$ & $\
 OCT modulator, $k=0$ & 12 & 0 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
 OCT modulator, $k=1$ & 12 & 11 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
 OCT modulator, $k=2$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
-OCT modulator, $k=4$ & 12 & 12 & 12 & 11 & 1.0004 & 1.0004 & 0 & 1.0004 \\
-OCT modulator, $k=8$ & 12 & 12 & 12 & 10 & 1.0004 & 1.0004 & 0 & 1.0004 \\
-OCT modulator, $k=12$ & 12 & 12 & 10 & 10 & 1.0000 & 1.0002 & 0 & 1.0020 \\
-OCT modulator, $k=16$ & 12 & 12 & 8 & 7 & 1.0020 & 1.0020 & 0 & 1.0036 \\
+OCT modulator, $k=4$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
+OCT modulator, $k=8$ & 12 & 12 & 12 & 11 & 1.0004 & 1.0004 & 0 & 1.0004 \\
+OCT modulator, $k=12$ & 12 & 12 & 10 & 10 & 1.0000 & 1.0000 & 0 & 1.0020 \\
+OCT modulator, $k=16$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0009 & 0 & 1.0028 \\
 \hline
 Odd-cycle edges, $q=1$ & 12 & 11 & 12 & 11 & 1.0009 & 1.0009 & 0 & 1.0009 \\
 Odd-cycle edges, $q=2$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
 Odd-cycle edges, $q=4$ & 12 & 12 & 12 & 12 & 1.0000 & 1.0000 & 0 & 1.0000 \\
 Odd-cycle edges, $q=8$ & 10 & 10 & 10 & 10 & 1.0000 & 1.0000 & 0 & 1.0000 \\
-Odd-cycle edges, $q=20$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0004 & 2 & 1.0028 \\
-Odd-cycle edges, $q=60$ & 12 & 12 & 7 & 6 & 1.0038 & 1.0038 & 3 & 1.0096 \\
+Odd-cycle edges, $q=20$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0000 & 2 & 1.0028 \\
+Odd-cycle edges, $q=60$ & 12 & 12 & 7 & 7 & 1.0000 & 1.0000 & 3 & 1.0096 \\
 \hline
-$\delta$-almost-bipartite, $\delta=0.01$ & 12 & 12 & 8 & 7 & 1.0022 & 1.0022 & 2 & 1.0100 \\
-$\delta$-almost-bipartite, $\delta=0.02$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0012 & 2 & 1.0204 \\
-$\delta$-almost-bipartite, $\delta=0.05$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0004 & 2 & 1.0500 \\
-$\delta$-almost-bipartite, $\delta=0.10$ & 12 & 12 & 4 & 4 & 1.0000 & 1.0002 & 4 & 1.1000 \\
-$\delta$-almost-bipartite, $\delta=0.20$ & 12 & 12 & 4 & 4 & 1.0000 & 1.0002 & 4 & 1.2000 \\
+$\delta$-almost-bipartite, $\delta=0.01$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0000 & 2 & 1.0100 \\
+$\delta$-almost-bipartite, $\delta=0.02$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0000 & 2 & 1.0199 \\
+$\delta$-almost-bipartite, $\delta=0.05$ & 12 & 12 & 8 & 8 & 1.0000 & 1.0000 & 2 & 1.0499 \\
+$\delta$-almost-bipartite, $\delta=0.10$ & 12 & 12 & 5 & 5 & 1.0000 & 1.0020 & 3 & 1.1000 \\
+$\delta$-almost-bipartite, $\delta=0.20$ & 12 & 12 & 4 & 4 & 1.0000 & 1.0000 & 4 & 1.2000 \\
 \hline
 Planted near-half, $\delta=0.02$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 4 & 4 & 1.0000 & 1.0000 & 2 & 1.0393 \\
 Planted near-half, $\delta=0.02$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 4 & 4 & 1.0000 & 1.0000 & 2 & 1.0392 \\
 Planted near-half, $\delta=0.05$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0000 & 4 & 1.0898 \\
-Planted near-half, $\delta=0.05$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0000 & 3 & 1.0963 \\
+Planted near-half, $\delta=0.05$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0000 & 4 & 1.0963 \\
 Planted near-half, $\delta=0.10$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 4 & 4 & 1.0000 & 1.0000 & 2 & 1.0049 \\
-Planted near-half, $\delta=0.10$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0267 & 2 & 1.2321 \\
+Planted near-half, $\delta=0.10$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 2 & 2 & 1.0000 & 1.0000 & 4 & 1.1945 \\
 \hline
-All & 250 & 236 & 189 & 182 & 1.0038 & 1.0267 & 34 & 1.2321 \\
+\hline
+All & 250 & 236 & 190 & 188 & 1.0009 & 1.0020 & 36 & 1.2000 \\
 \hline
 \end{tabular}
 \caption{The cover $C$ returned by Salvador on $250$ graphs with a known set $X$. \emph{Inst.}: instances run; \emph{Non-bip.}: instances whose graph is not bipartite; \emph{$\tau$ known}: instances with the optimum known; \emph{Optimal}: instances among those with $|C|=\tau$; $\max|C|/\tau$ is taken over the instances with $\tau$ known; $|X|{+}\nu$ is the planted cover $|X|+\nu(G-X)$; \emph{Below}: instances with $|C|<|X|+\nu(G-X)$; $L$ is the lower bound described above. For the planted near-half family $X=J$.}\label{tab:data}
 \end{table}
-In Table~\ref{tab:data}, the returned cover $C$ is optimal on $182$ of the $189$ instances with $\tau$ known, with largest ratio $1.0038$, on an instance of the odd-cycle family with $q=60$ and $n=1000$ ($529$ against $527$). Over all $250$ instances, $|C|\le1.0267\,(|X|+\nu(G-X))$, and $|C|<|X|+\nu(G-X)$ on $34$ of them. The largest ratio $|C|/(|X|+\nu(G-X))$, $1.0267$, is on an instance of the planted near-half family with $\delta=0.10$, $d_{\mathrm{in}}=2.0$ and $n=1000$ where $\tau$ is not known: $|C|=616$, $|X|+\nu(G-X)=600$ and $L=534$. The largest ratio $|C|/L$, $1.2321$, is on an instance of the same family with $n=5000$, where $|C|=3079$, $|X|+\nu(G-X)=3000$ and $L=2499$. The cover of $c_9$ has as few vertices as the best of $c_1,\dots,c_{17}$ on $116$ of the $250$ instances. The bipartite solves of $c_9$ ended with a maximum matching on $188$ of the $250$ instances.
+In Table~\ref{tab:data}, the returned cover $C$ is optimal on $188$ of the $190$ instances with $\tau$ known, with largest ratio $1.000856$, on an instance of the odd-cycle family with $q=1$ and $n=5000$ ($2338$ against $2336$); the other instance that is not optimal is of the OCT modulator family with $k=8$ and $n=5000$ ($2326$ against $2325$). Over all $250$ instances, $|C|\le1.001969\,(|X|+\nu(G-X))$, and $|C|<|X|+\nu(G-X)$ on $36$ of them. The largest ratio $|C|/(|X|+\nu(G-X))$ is on an instance of the $\delta$-almost-bipartite family with $\delta=0.10$ and $n=1000$ where $\tau$ is not known: $|C|=509$, $|X|+\nu(G-X)=508$ and $L=499$. The largest ratio $|C|/L$, $1.2$, is on an instance of the same family with $\delta=0.20$ and $n=5000$, where $|C|=3000$, $|X|+\nu(G-X)=3000$ and $L=2500$. The cover of strategy $c_i$ has as few vertices as the best of $c_0,\dots,c_{17}$ on $136,0,0,24,0,59,0,0,60,109,198,236,236,0,243,248,250,250$ of the $250$ instances for $i=0,\dots,17$ respectively.
 The script \texttt{car/car\_c9\_agreement.py} of the Salvador repository computes, for each instance, the layers of $c_9$ on every connected component and the number of edges of $G-X$ outside layer~$0$; Table~\ref{tab:agree} gives the result. Layer~$0$ contains every edge of $G-X$ on $99$ of the $250$ instances, $36$ of which are planted near-half instances with no edge in $G-X$, and on $63$ of the $214$ instances in which $G-X$ has an edge. The least fraction of the edges of $G-X$ in layer~$0$ is $0.6920$, on an instance of the $\delta$-almost-bipartite family with $\delta=0.20$, and the largest number of layers is $4$. Every bipartite solve of the natural order ended with a maximum matching on $185$ instances, and both conditions of Lemma~\ref{lem:layer0} and Theorem~\ref{thm:c9} hold on $83$ instances. On these $83$ instances $|T|\le|X|+\nu(G-X)+(t-1)|X|$, and on the $47$ of them with $\tau$ known $|T|\le\tau+(t-1)|X|$.
 \begin{table}[ht]
 \centering\scriptsize
@@ -245,72 +265,82 @@ Planted near-half $\delta=0.10$, $d_{\mathrm{in}}=2.0$ & 6 & 2 & 6 & 0 & 0 & 1.0
 All & 251 & 63 & 374 & 115 & 80 & 1.0306 & 35 & 1.1187 & 186 & 186/186 & 83/83 \\
 \hline
 \end{tabular}
-\caption{The cover $S$ of Theorem~\ref{thm:core} with reference $T$ the cover of $c_9$, on the instances of Table~\ref{tab:data} (same generators and seed; one instance that exceeded $300$ seconds is not counted). \emph{Impr.}: instances with $|S|<|T|$; \emph{Saved}: $\sum(|T|-|S|)$; \emph{$\tau$ known}: instances with the optimum known; \emph{Opt.}: instances among those with $|S|=\tau$; \emph{Below}: instances with $|S|<|X|+\nu(G-X)$; \emph{Exact}: instances in which every bipartite solve of the natural order of the layers ended with a maximum matching; \emph{Holds}: among those, instances with $|S|\le|X|+\nu(G-X)+(t-1)(|X|+|W|)$, where $S$ is built from the cover of the natural order; \emph{Holds $\tau$}: the same with $\tau$ in place of $|X|+\nu(G-X)$, among the instances with $\tau$ known.}\label{tab:core}
+\caption{The cover $S$ of Theorem~\ref{thm:core} with reference $T$ the cover of $c_9$, on the instances of Table~\ref{tab:data} (same generators and seed; one instance that exceeded $120$ seconds is not counted). \emph{Impr.}: instances with $|S|<|T|$; \emph{Saved}: $\sum(|T|-|S|)$; \emph{$\tau$ known}: instances with the optimum known; \emph{Opt.}: instances among those with $|S|=\tau$; \emph{Below}: instances with $|S|<|X|+\nu(G-X)$; \emph{Exact}: instances in which every bipartite solve of the natural order of the layers ended with a maximum matching; \emph{Holds}: among those, instances with $|S|\le|X|+\nu(G-X)+(t-1)(|X|+|W|)$, where $S$ is built from the cover of the natural order; \emph{Holds $\tau$}: the same with $\tau$ in place of $|X|+\nu(G-X)$, among the instances with $\tau$ known.}\label{tab:core}
 \end{table}
-\section{Lean formalization}\label{sec:lean}
-The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction} and \ref{lem:lower} and Theorems~\ref{thm:additive}, \ref{thm:ratio} and \ref{thm:c9}, Lemmas~\ref{lem:c9valid} and \ref{lem:layer0} and Corollaries~\ref{cor:c9eps}, \ref{cor:c9exact} and \ref{cor:defect} and Theorem~\ref{thm:core}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has five modules.
-\begin{itemize}
-\item \texttt{AlmostBip.Basic} defines:
-\begin{itemize}
-\item \texttt{IsCover};
-\item \texttt{CoversOutside};
-\item \texttt{IsMinCoverOutside};
-\item \texttt{BipartiteOutside}.
-\end{itemize}
-\item \texttt{AlmostBip.Modulator} contains:
+The same script applies the cover $D\cup X$ of $c_0$, with the supplied modulator and the linear-time bipartite routine of Salvador $0.1.7$, as reference: the Hopcroft--Karp phases of $c_0$ ended with a maximum matching on $189$ of the $251$ instances. In Table~\ref{tab:c0core}, with $\tau$ known on $115$ instances, $|D\cup X|=\tau$ on $78$ and the largest ratio $|D\cup X|/\tau$ is $1.0211$. Among the $86$ exact instances with $\tau$ known, $|D\cup X|\le\tau+|X|$ on $86$ and $|D\cup X|\le(1+|X|/|D|)\,\tau$ on $86$. The cover of Theorem~\ref{thm:core} with reference $D\cup X$ is smaller than $D\cup X$ on $69$ instances, with $401$ vertices saved in total. Among the $9$ instances with $X=\emptyset$ and $G$ bipartite, the natural order has $|X|+\nu(G-X)$ vertices on all $9$.
+\begin{table}[t]
+\centering
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrrr}
+\hline
+Family & Inst. & Exact & $\tau$ known & Opt. & $\max\frac{|D\cup X|}{\tau}$ & Impr. & Saved & Add. & Ratio & Single \\
+\hline
+Modulator $k=0$ & 12 & 9 & 12 & 9 & 1.0036 & 1 & 6 & 9/9 & 9/9 & 9/9 \\
+Modulator $k=1$ & 12 & 8 & 12 & 8 & 1.0066 & 2 & 12 & 8/8 & 8/8 & 0/0 \\
+Modulator $k=2$ & 12 & 9 & 12 & 9 & 1.0045 & 2 & 11 & 9/9 & 9/9 & 0/0 \\
+Modulator $k=4$ & 12 & 10 & 12 & 7 & 1.0106 & 2 & 4 & 10/10 & 10/10 & 0/0 \\
+Modulator $k=8$ & 12 & 9 & 12 & 8 & 1.0064 & 2 & 8 & 9/9 & 9/9 & 0/0 \\
+Modulator $k=12$ & 12 & 8 & 0 & 0 & 1.0000 & 1 & 2 & 0/0 & 0/0 & 0/0 \\
+Modulator $k=16$ & 12 & 8 & 0 & 0 & 1.0000 & 2 & 4 & 0/0 & 0/0 & 0/0 \\
+Odd-cycle edges $q=1$ & 12 & 9 & 12 & 9 & 1.0065 & 2 & 4 & 9/9 & 9/9 & 0/0 \\
+Odd-cycle edges $q=2$ & 12 & 8 & 12 & 7 & 1.0108 & 3 & 5 & 8/8 & 8/8 & 0/0 \\
+Odd-cycle edges $q=4$ & 12 & 8 & 12 & 7 & 1.0109 & 4 & 9 & 8/8 & 8/8 & 0/0 \\
+Odd-cycle edges $q=8$ & 11 & 8 & 11 & 6 & 1.0211 & 4 & 7 & 8/8 & 8/8 & 0/0 \\
+Odd-cycle edges $q=20$ & 12 & 8 & 0 & 0 & 1.0000 & 6 & 17 & 0/0 & 0/0 & 0/0 \\
+Odd-cycle edges $q=60$ & 12 & 9 & 0 & 0 & 1.0000 & 7 & 45 & 0/0 & 0/0 & 0/0 \\
+$\delta$-almost-bipartite $\delta=0.01$ & 12 & 8 & 4 & 4 & 1.0000 & 2 & 6 & 4/4 & 4/4 & 0/0 \\
+$\delta$-almost-bipartite $\delta=0.02$ & 12 & 9 & 4 & 4 & 1.0000 & 2 & 3 & 4/4 & 4/4 & 0/0 \\
+$\delta$-almost-bipartite $\delta=0.05$ & 12 & 8 & 0 & 0 & 1.0000 & 3 & 5 & 0/0 & 0/0 & 0/0 \\
+$\delta$-almost-bipartite $\delta=0.10$ & 12 & 8 & 0 & 0 & 1.0000 & 2 & 5 & 0/0 & 0/0 & 0/0 \\
+$\delta$-almost-bipartite $\delta=0.20$ & 12 & 9 & 0 & 0 & 1.0000 & 2 & 12 & 0/0 & 0/0 & 0/0 \\
+Planted near-half $\delta=0.02$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 0 & 0 & 1.0000 & 2 & 16 & 0/0 & 0/0 & 0/0 \\
+Planted near-half $\delta=0.02$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 0 & 0 & 1.0000 & 3 & 31 & 0/0 & 0/0 & 0/0 \\
+Planted near-half $\delta=0.05$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 0 & 0 & 1.0000 & 3 & 20 & 0/0 & 0/0 & 0/0 \\
+Planted near-half $\delta=0.05$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 0 & 0 & 1.0000 & 4 & 54 & 0/0 & 0/0 & 0/0 \\
+Planted near-half $\delta=0.10$, $d_{\mathrm{in}}=0.5$ & 6 & 6 & 0 & 0 & 1.0000 & 4 & 42 & 0/0 & 0/0 & 0/0 \\
+Planted near-half $\delta=0.10$, $d_{\mathrm{in}}=2.0$ & 6 & 6 & 0 & 0 & 1.0000 & 4 & 73 & 0/0 & 0/0 & 0/0 \\
+\hline
+All & 251 & 189 & 115 & 78 & 1.0211 & 69 & 401 & 86/86 & 86/86 & 9/9 \\
+\hline
+\end{tabular}
+\caption{The cover $D\cup X$ returned by $c_0$ with the modulator $X$ supplied, on the instances of Table~\ref{tab:core}. \emph{Exact}: instances in which the Hopcroft--Karp phases of $c_0$ ended with a maximum matching, so that $D$ is a minimum cover of $G-X$; \emph{$\tau$ known}, \emph{Opt.}: instances with the optimum known, and among them those with $|D\cup X|=\tau$; \emph{Impr.}, \emph{Saved}: instances in which the cover of Theorem~\ref{thm:core} with reference $D\cup X$ is smaller than $D\cup X$, and $\sum(|D\cup X|-|S|)$; \emph{Add.}: among the exact instances with $\tau$ known, those with $|D\cup X|\le\tau+|X|$ (Theorem~\ref{thm:additive}); \emph{Ratio}: those with $|D\cup X|\le(1+|X|/|D|)\,\tau$ (Theorem~\ref{thm:ratio}); \emph{Single}: among the instances with $X=\emptyset$ and $G$ bipartite, those in which the natural order has $|X|+\nu(G-X)$ vertices (Corollary~\ref{cor:c9exact}).}\label{tab:c0core}
+\end{table}
+\section{Lean verification}\label{sec:lean}
+The Lean 4 development in the repository \texttt{perfect} (Lean \texttt{v4.35.0-rc2}, Mathlib \texttt{v4.35.0-rc2}) formalizes Lemmas~\ref{lem:union}, \ref{lem:restriction}, \ref{lem:lower}, \ref{lem:c9valid} and \ref{lem:layer0}, Theorems~\ref{thm:additive}, \ref{thm:ratio}, \ref{thm:ensemble}, \ref{thm:c9}, \ref{thm:core} and \ref{thm:large} and Corollaries~\ref{cor:c9eps}, \ref{cor:c9exact} and \ref{cor:defect}, for a finite simple graph on an arbitrary vertex type with decidable equality. It has five modules.
+The module \texttt{AlmostBip.Basic} defines \texttt{IsCover}, \texttt{CoversOutside}, \texttt{IsMinCoverOutside} and \texttt{BipartiteOutside}. The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
+The module \texttt{AlmostBip.Modulator} proves Lemma~\ref{lem:union} (\texttt{cover\_union}), Lemma~\ref{lem:restriction} (\texttt{restrict\_cover}), Lemma~\ref{lem:lower} (\texttt{lower\_bound\_outside}), Theorem~\ref{thm:additive} (\texttt{additive\_bound}) and Theorem~\ref{thm:ratio} (\texttt{ratio\_bound\_cert} and \texttt{two\_minus\_eps}), and Theorem~\ref{thm:large} (\texttt{modulator\_large\_of\_not\_two\_minus\_eps}). It also defines the contract of Salvador's $c_0$: \texttt{IsC0Output} says that $D$ covers $G-X$ and the returned set is $D\cup X$, with \texttt{c0\_output\_cover} proving that it is a vertex cover; \texttt{IsC0Certificate} adds that $D$ is a minimum cover of $G-X$, with \texttt{c0\_cover} and \texttt{c0\_two\_minus\_eps} proving the cover property and the $2-\varepsilon$ bound and \texttt{c0\_output\_of\_certificate} showing that a certificate is an output. Theorem~\ref{thm:ensemble} is \texttt{two\_minus\_eps\_of\_ensemble\_choice}, with the definitions \texttt{IsNonIncreasingCover} and \texttt{IsEnsembleChoice}.
+The module \texttt{AlmostBip.Layers} defines \texttt{IsEdgeSet}, \texttt{IsLayer}, \texttt{CoversPairs}, \texttt{IsMinCoverPairs}, \texttt{residual} and the run \texttt{Run} of the layers of $c_9$. It proves Lemma~\ref{lem:c9valid} (\texttt{run\_cover}), the size bound \texttt{run\_card\_le}, Theorem~\ref{thm:c9} (\texttt{c9\_almost\_bip}), Corollary~\ref{cor:c9eps} (\texttt{c9\_two\_minus\_eps}), Corollary~\ref{cor:c9exact} (\texttt{c9\_exact\_single\_layer}) and Lemma~\ref{lem:layer0} (\texttt{layer0\_contains}).
+The module \texttt{AlmostBip.CitedResults} states the two hypotheses of the theorems of \texttt{AlmostBip.Layers} and proves what follows from them: \texttt{KonigGuarantee}, the cited guarantee that the bipartite routine returns a minimum cover of a layer whose last Hopcroft--Karp phase finds no augmenting path~\cite{Konig1931,HopcroftKarp1973,VegaSalvador2026}; \texttt{LayerZeroAgreement}, the hypothesis that the first layer contains every edge of $G-X$; \texttt{HasColouring}, \texttt{run\_weaken} and \texttt{layerZeroAgreement\_of\_colouring}; and \texttt{c9\_almost\_bip\_cited}, Theorem~\ref{thm:c9} from these two hypotheses. This module is not part of the comparison below.
+The module \texttt{AlmostBip.CoreOptimal} proves Corollary~\ref{cor:defect} (\texttt{c9\_defect}), defines \texttt{AgreeOn} and \texttt{IsCoreOptimal}, and proves the three parts of Theorem~\ref{thm:core}: \texttt{exists\_core\_optimal}, \texttt{core\_optimal\_empty} and \texttt{core\_optimal\_erase}, which \texttt{c9\_core\_optimal} combines with Corollary~\ref{cor:defect}.
+The file \texttt{Challenge.lean} imports only Mathlib and contains the definitions and proofs of the modules \texttt{Basic}, \texttt{Modulator}, \texttt{Layers} and \texttt{CoreOptimal}, followed by the statements compared by the Lean comparator, in the namespace \texttt{AlmostBip.Public}; the file \texttt{Solution.lean} proves the same statements from the project modules. The $22$ statements are:
 \begin{itemize}
 \item \texttt{cover\_union};
 \item \texttt{restrict\_cover};
 \item \texttt{lower\_bound\_outside};
 \item \texttt{additive\_bound};
 \item \texttt{ratio\_bound\_cert};
-\item \texttt{two\_minus\_eps}.
-\item \texttt{IsC0Certificate}, \texttt{c0\_cover} and \texttt{c0\_two\_minus\_eps}, the $c_0$ contract and its consequence.
-\item \texttt{IsNonIncreasingCover}, \texttt{IsEnsembleChoice} and \texttt{two\_minus\_eps\_of\_ensemble\_choice}, Theorem~\ref{thm:ensemble}.
-\end{itemize}
-\item \texttt{AlmostBip.Layers} contains:
-\begin{itemize}
-\item \texttt{IsEdgeSet}, \texttt{IsLayer}, \texttt{CoversPairs}, \texttt{IsMinCoverPairs}, \texttt{residual}, \texttt{Run};
-\item \texttt{run\_cover};
-\item \texttt{run\_card\_le};
-\item \texttt{c9\_almost\_bip};
-\item \texttt{c9\_two\_minus\_eps};
-\item \texttt{c9\_exact\_single\_layer};
-\item \texttt{layer0\_contains}.
-\end{itemize}
-\item \texttt{AlmostBip.CitedResults} states the two hypotheses of the theorems of \texttt{AlmostBip.Layers} and proves what follows from them:
-\begin{itemize}
-\item \texttt{KonigGuarantee}, the cited guarantee that the bipartite routine returns a minimum cover of a layer whose last Hopcroft--Karp phase finds no augmenting path~\cite{Konig1931,HopcroftKarp1973,VegaSalvador2026};
-\item \texttt{LayerZeroAgreement}, the hypothesis that the first layer contains every edge of $G-X$;
-\item \texttt{HasColouring}, \texttt{run\_weaken} and \texttt{layerZeroAgreement\_of\_colouring};
-\item \texttt{c9\_almost\_bip\_cited}, Theorem~\ref{thm:c9} from these two hypotheses.
-\end{itemize}
-\item \texttt{AlmostBip.CoreOptimal} contains:
-\begin{itemize}
-\item \texttt{c9\_defect}, Corollary~\ref{cor:defect};
-\item \texttt{AgreeOn}, \texttt{IsCoreOptimal};
-\item \texttt{exists\_core\_optimal}, \texttt{core\_optimal\_empty}, \texttt{core\_optimal\_erase};
-\item \texttt{c9\_core\_optimal}, Theorem~\ref{thm:core}.
-\end{itemize}
-\end{itemize}
-The statements compared by the Lean comparator are:
-\begin{itemize}
-\item \texttt{cover\_union};
-\item \texttt{additive\_bound};
-\item \texttt{ratio\_bound\_cert};
 \item \texttt{two\_minus\_eps};
+\item \texttt{modulator\_large\_of\_not\_two\_minus\_eps};
+\item \texttt{c0\_cover};
+\item \texttt{c0\_output\_cover};
+\item \texttt{c0\_output\_of\_certificate};
 \item \texttt{c0\_two\_minus\_eps};
 \item \texttt{two\_minus\_eps\_of\_ensemble\_choice};
 \item \texttt{c9\_cover};
 \item \texttt{c9\_almost\_bip};
+\item \texttt{c9\_two\_minus\_eps};
 \item \texttt{c9\_exact\_single\_layer};
 \item \texttt{layer0\_contains};
-\item \texttt{c9\_core\_optimal}.
+\item \texttt{c9\_defect};
+\item \texttt{exists\_core\_optimal};
+\item \texttt{core\_optimal\_empty};
+\item \texttt{core\_optimal\_erase};
+\item \texttt{c9\_core\_optimal};
 \end{itemize}
-The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
-Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times, the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), and the data of Section~\ref{sec:data}.
+GitHub Actions builds the modules and runs the comparison.
+Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times, the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), the hardness results of Section~\ref{sec:ugc}, and the data of Section~\ref{sec:data}.
 \section*{Acknowledgments}
-The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI tool used in this work.
-\bibliographystyle{amsplain}
+The author would like to thank Royce Ortiz for his support, which made it possible for the author to have access to the AI tool used in this work. The author used Claude Sonnet 5.5 to assist in deriving the proofs, in writing the Lean 4 formalization, and in preparing this manuscript. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+\bibliographystyle{plainurl}
 \bibliography{biblio}
 \end{document}

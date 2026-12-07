@@ -106,6 +106,33 @@ theorem c0_cover (G : SimpleGraph V) (X D C0 : Finset V)
   rw [h0.2]
   exact cover_union G X D h0.1.1
 
+/-- Contrapositive of `two_minus_eps`: if `D ∪ X` is larger than `(2 - ε)` times the size of a
+cover `C`, then the modulator `X` is larger than `(1 - ε)` times the size of `C`. -/
+theorem modulator_large_of_not_two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (ε : ℚ)
+    (hD : IsMinCoverOutside G X D) (hC : IsCover G C)
+    (hbad : (2 - ε) * (C.card : ℚ) < ((D ∪ X).card : ℚ)) :
+    (1 - ε) * (C.card : ℚ) < (X.card : ℚ) := by
+  by_contra h
+  exact absurd (two_minus_eps G X D C ε hD hC (not_lt.mp h)) (not_le.mpr hbad)
+
+/-- The output of Salvador's linear-time `c0` without the exactness flag: `D` covers
+`G - X` (a bipartite cover computed with a bounded number of Hopcroft--Karp phases) and
+`C0 = D ∪ X`.  Minimality of `D` is not part of this contract; it holds when the last phase
+finds no augmenting path, which is `IsC0Certificate`. -/
+def IsC0Output (G : SimpleGraph V) (X D C0 : Finset V) : Prop :=
+  CoversOutside G X D ∧ C0 = D ∪ X
+
+/-- Every output of `c0` is a valid cover, exact or not. -/
+theorem c0_output_cover (G : SimpleGraph V) (X D C0 : Finset V)
+    (h0 : IsC0Output G X D C0) : IsCover G C0 := by
+  rw [h0.2]
+  exact cover_union G X D h0.1
+
+/-- An exact certificate is an output of `c0`. -/
+theorem IsC0Certificate.toOutput {G : SimpleGraph V} {X D C0 : Finset V}
+    (h0 : IsC0Certificate G X D C0) : IsC0Output G X D C0 :=
+  ⟨h0.1.1, h0.2⟩
+
 /-- The optional `c0` strategy has the certified `2 - ε` bound whenever its
 supplied modulator is at most `(1 - ε)` times a reference cover. -/
 theorem c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
