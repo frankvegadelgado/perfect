@@ -78,6 +78,36 @@ theorem noIsolated_iff :
 theorem card_edgeSet : Fintype.card H.edgeSet = H.edgeFinset.card := by
   simp [SimpleGraph.edgeFinset, Set.toFinset_card]
 
+/-- The complement of an independent vertex cover is an independent dominating
+set when the graph has no isolated vertices. -/
+theorem complement_ids_of_indep_cover {C : Finset V} (hC : IsVertexCover H C)
+    (hI : IsIndep H C) (hno : ∀ v, ∃ w, H.Adj v w) :
+    IsIDS H (Finset.univ \ C) := by
+  refine ⟨?_, ?_⟩
+  · intro x hx y hy hxy
+    have hxC : x ∉ C := by simpa using hx
+    have hyC : y ∉ C := by simpa using hy
+    rcases hC x y hxy with hxc | hyc
+    · exact hxC hxc
+    · exact hyC hyc
+  · intro v hv
+    have hvC : v ∈ C := by
+      by_contra hvC
+      exact hv (by simp [hvC])
+    obtain ⟨w, hw⟩ := hno v
+    have hwC : w ∉ C := by
+      intro hwC
+      exact hI v hvC w hwC hw
+    exact ⟨w, by simp [hwC], hw⟩
+
+/-- If decoding an IDS yields an independent cover, the complement of that
+cover is an IDS of the host graph. -/
+theorem vc_complement_ids_of_decoded_indep {D : Finset (V ⊕ (H.edgeSet × Gad))}
+    (hD : IsIDS (hOf H) D) (hI : IsIndep H (decode (src H) (tgt H) D))
+    (hno : ∀ v, ∃ w, H.Adj v w) :
+    IsIDS H (Finset.univ \ decode (src H) (tgt H) D) :=
+  complement_ids_of_indep_cover H (vc_decode H hD).1 hI hno
+
 /-- Identity `i(h(H)) = τ(H) + 2 |E(H)|` for a graph without isolated vertices. -/
 theorem vc_ids_identity {C₀ : Finset V} {D₀ : Finset (V ⊕ (H.edgeSet × Gad))}
     (hC₀ : IsVertexCover H C₀) (hCmin : ∀ T : Finset V, IsVertexCover H T → C₀.card ≤ T.card)
@@ -119,5 +149,46 @@ theorem vc_decode_ratio {C₀ : Finset V} {D₀ D : Finset (V ⊕ (H.edgeSet × 
   obtain ⟨h1, h2⟩ := decode_ratio (src H) (tgt H) ((isCover_iff H C₀).2 hC₀)
     (fun T hT => hCmin T ((isCover_iff H T).1 hT)) hD₀ hDmin ((noIsolated_iff H).2 hno) hD θ hbound
   exact ⟨(isCover_iff H _).1 h1, h2⟩
+
+/-- A strict vertex-cover bound lifts to the corresponding additive bound for
+independent domination on the gadget graph. -/
+theorem vc_lift_ratio {C₀ C : Finset V} {D₀ : Finset (V ⊕ (H.edgeSet × Gad))}
+    (hC₀ : IsVertexCover H C₀) (hCmin : ∀ T : Finset V, IsVertexCover H T → C₀.card ≤ T.card)
+    (hD₀ : IsIDS (hOf H) D₀)
+    (hDmin : ∀ D : Finset (V ⊕ (H.edgeSet × Gad)), IsIDS (hOf H) D → D₀.card ≤ D.card)
+    (hno : ∀ v, ∃ w, H.Adj v w) (hC : IsVertexCover H C) (ε : ℝ)
+    (hbound : (C.card : ℝ) ≤ (2 - ε) * C₀.card) :
+    IsIDS (hOf H) (dset (src H) (tgt H) C) ∧
+      ((dset (src H) (tgt H) C).card : ℝ) ≤ D₀.card + (1 - ε) * C₀.card := by
+  exact lift_ratio (src H) (tgt H) ((isCover_iff H C₀).2 hC₀)
+    (fun T hT => hCmin T ((isCover_iff H T).1 hT)) hD₀ hDmin ((noIsolated_iff H).2 hno)
+    ((isCover_iff H C).2 hC) ε hbound
+
+/-- An exact minimum vertex cover of `H` lifts to an exact minimum independent
+dominating set of `hOf H`. -/
+theorem vc_lift_optimal {C₀ : Finset V} {D₀ : Finset (V ⊕ (H.edgeSet × Gad))}
+    (hC₀ : IsVertexCover H C₀) (hCmin : ∀ T : Finset V, IsVertexCover H T → C₀.card ≤ T.card)
+    (hD₀ : IsIDS (hOf H) D₀)
+    (hDmin : ∀ D : Finset (V ⊕ (H.edgeSet × Gad)), IsIDS (hOf H) D → D₀.card ≤ D.card)
+    (hno : ∀ v, ∃ w, H.Adj v w) :
+    IsIDS (hOf H) (dset (src H) (tgt H) C₀) ∧ (dset (src H) (tgt H) C₀).card = D₀.card := by
+  exact lift_optimal (src H) (tgt H) ((isCover_iff H C₀).2 hC₀)
+    (fun T hT => hCmin T ((isCover_iff H T).1 hT)) hD₀ hDmin ((noIsolated_iff H).2 hno)
+
+/-- The `2 - ε` vertex-cover consequence of the gadget reduction.
+
+This is `vc_decode_ratio` with the approximation slack named `ε`. It applies to
+the output of any algorithm once that output is an independent dominating set
+and satisfies the displayed additive bound; it does not assume or formalize a
+particular implementation of an algorithm. -/
+theorem vc_decode_two_sub_epsilon {C₀ : Finset V} {D₀ D : Finset (V ⊕ (H.edgeSet × Gad))}
+    (hC₀ : IsVertexCover H C₀) (hCmin : ∀ T : Finset V, IsVertexCover H T → C₀.card ≤ T.card)
+    (hD₀ : IsIDS (hOf H) D₀)
+    (hDmin : ∀ D' : Finset (V ⊕ (H.edgeSet × Gad)), IsIDS (hOf H) D' → D₀.card ≤ D'.card)
+    (hno : ∀ v, ∃ w, H.Adj v w) (hD : IsIDS (hOf H) D) (ε : ℝ)
+    (hbound : (D.card : ℝ) ≤ D₀.card + (1 - ε) * C₀.card) :
+    IsVertexCover H (decode (src H) (tgt H) D) ∧
+      ((decode (src H) (tgt H) D).card : ℝ) ≤ (2 - ε) * C₀.card :=
+  vc_decode_ratio H hC₀ hCmin hD₀ hDmin hno hD ε hbound
 
 end PerfectMIS

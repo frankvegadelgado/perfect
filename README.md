@@ -10,8 +10,18 @@ For a graph `H` with `m` edges, replace every edge `uv` by the gadget with six n
 - `PerfectMIS.vc_exists_ids`: for a graph without isolated vertices, every vertex cover `C` gives an independent dominating set of `h(H)` with `|C| + 2m` vertices.
 - `PerfectMIS.vc_ids_identity`: for a graph without isolated vertices, `i(h(H)) = τ(H) + 2m`.
 - `PerfectMIS.vc_decode_ratio`: if `|D| ≤ i(h(H)) + (1 − θ) τ(H)`, then `C_D` is a vertex cover with `|C_D| ≤ (2 − θ) τ(H)`.
+- `PerfectMIS.vc_decode_two_sub_epsilon`: the same transfer, with the slack written as `ε`, giving the explicit `2 − ε` vertex-cover conclusion.
+- `PerfectMIS.vc_lift_ratio`: the converse transfer: a `(2 − ε)` vertex cover lifts to an IDS meeting the corresponding additive gadget bound.
 
 The paper states the consequences for the Unique Games Conjecture: by Khot and Regev the conjecture gives NP-hardness of vertex cover within `2 − ε₀`, so an algorithm returning independent dominating sets of `h(H)` with `|D| ≤ i(h(H)) + (1 − ε₀) τ(H)` gives `P = NP` (the proof of the conjecture reported by the OpenAI Math Team has not been peer reviewed), and Austrin–Khot–Safra gives the bounded-degree version.
+
+The Lean development also formalizes the structural explanation of the gadget. For an independent dominating set `D`, let `X` be its selected original vertices and let `q` be the number of host edges with neither end in `X`. `PerfectMIS.gadget_overhead` proves that the internal gadgets use at least `2m + q` vertices, and `PerfectMIS.ids_overhead` proves `|X| + 2m + q ≤ |D|`. Thus the two-vertex local normal form is available precisely on host edges covered by `X`; each uncovered edge has a certified one-vertex penalty. `pk_indep`, `pk_dom`, and `pk_card` prove that every vertex cover lifts to this normal form.
+
+There is a certified constructive strategy, `dset`: given any vertex cover `C`, it lifts `C` to an independent dominating set with exactly `|C| + 2m` vertices and no local-overhead penalties (`dset_no_penalty`). `decode_dset` proves that decoding this output returns exactly `C`. Combined with a maximal-matching vertex cover, this is the usual linear-time factor-2 baseline for the gadget family. The remaining strict goal is now exact: `vc_lift_ratio` and `vc_decode_two_sub_epsilon` transfer a `2 − ε` guarantee in both directions. Thus it requires a polynomial-time `2 − ε` Vertex Cover algorithm; under the hardness premise stated above, that would imply `P = NP`.
+
+## Exact procedure for bipartite hosts
+
+When the host graph `H` is bipartite, compute a maximum matching, recover a minimum vertex cover by the standard alternating-reachability construction, and return `dset (src H) (tgt H) C`. The new theorem `vc_lift_optimal` proves that this is an optimal independent dominating set of `h(H)`. This is an exact polynomial-time algorithm for this special family of gadget graphs. It does not say that independent domination is easy on arbitrary bipartite graphs: the guarantee uses the fact that the input is presented as `h(H)` and that its host cover is available through bipartite matching.
 
 ## Repository layout
 

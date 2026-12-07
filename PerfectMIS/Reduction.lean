@@ -114,6 +114,40 @@ theorem gadget_bound {D : Finset (V ⊕ (E × Gad))} (hD : IsIDS (hGraph s t) D)
     by_cases q5 : Sum.inr (e, Gad.gx) ∈ D <;> by_cases q6 : Sum.inr (e, Gad.gy) ∈ D <;>
     simp_all
 
+/-- The aggregate local overhead of an independent dominating set.
+
+Every gadget costs two selected internal vertices.  If neither end of a host edge
+is selected, that gadget costs one further internal vertex. -/
+theorem gadget_overhead {D : Finset (V ⊕ (E × Gad))} (hD : IsIDS (hGraph s t) D) :
+    2 * Fintype.card E + (Finset.univ.filter fun e : E =>
+        (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
+          (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D).card ≤
+      ∑ e, (Finset.univ.filter fun g => (Sum.inr (e, g) : V ⊕ (E × Gad)) ∈ D).card := by
+  classical
+  have hsum : ∑ e : E, (2 + if (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
+        (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D then 1 else 0) ≤
+      ∑ e : E, (Finset.univ.filter fun g => (Sum.inr (e, g) : V ⊕ (E × Gad)) ∈ D).card :=
+    Finset.sum_le_sum (fun e _ => gadget_bound s t hD e)
+  have hcount : ∑ e : E, (2 + if (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
+        (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D then 1 else 0) =
+      2 * Fintype.card E + (Finset.univ.filter fun e : E =>
+        (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
+          (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D).card := by
+    rw [Finset.sum_add_distrib, Finset.sum_boole]
+    simp [mul_comm]
+  omega
+
+/-- Original selections plus the unavoidable gadget cost and the local penalty are
+bounded by the total size of an independent dominating set. -/
+theorem ids_overhead {D : Finset (V ⊕ (E × Gad))} (hD : IsIDS (hGraph s t) D) :
+    (Finset.univ.filter fun u => (Sum.inl u : V ⊕ (E × Gad)) ∈ D).card +
+        2 * Fintype.card E + (Finset.univ.filter fun e : E =>
+          (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
+            (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D).card ≤ D.card := by
+  have hsplit := card_split D
+  have hlocal := gadget_overhead s t hD
+  omega
+
 /-- The decoded set: the original vertices of `D`, and one end of every edge with no end in `D`. -/
 def decode (D : Finset (V ⊕ (E × Gad))) : Finset V :=
   (Finset.univ.filter fun u => (Sum.inl u : V ⊕ (E × Gad)) ∈ D) ∪
@@ -135,17 +169,7 @@ theorem decode_cover (D : Finset (V ⊕ (E × Gad))) : IsCover s t (decode s t D
 theorem decode_card {D : Finset (V ⊕ (E × Gad))} (hD : IsIDS (hGraph s t) D) :
     (decode s t D).card + 2 * Fintype.card E ≤ D.card := by
   classical
-  have hs := card_split D
-  have hsum : ∑ e : E, (2 + if (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
-        (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D then 1 else 0) ≤
-      ∑ e : E, (Finset.univ.filter fun g => (Sum.inr (e, g) : V ⊕ (E × Gad)) ∈ D).card :=
-    Finset.sum_le_sum (fun e _ => gadget_bound s t hD e)
-  have hU : ∑ e : E, (2 + if (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧
-        (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D then 1 else 0) =
-      2 * Fintype.card E + (Finset.univ.filter fun e : E =>
-        (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ D ∧ (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ D).card := by
-    rw [Finset.sum_add_distrib, Finset.sum_boole]
-    simp [mul_comm]
+  have hoverhead := ids_overhead s t hD
   have hdec : (decode s t D).card ≤
       (Finset.univ.filter fun u => (Sum.inl u : V ⊕ (E × Gad)) ∈ D).card +
       (Finset.univ.filter fun e : E =>
@@ -188,6 +212,32 @@ def dset : Finset (V ⊕ (E × Gad)) := Finset.univ.filter fun w => dpred s t C 
 
 theorem mem_dset (w : V ⊕ (E × Gad)) : w ∈ dset s t C ↔ dpred s t C w = true := by
   simp [dset]
+
+/-- The cover-lift construction preserves exactly the chosen original vertices. -/
+theorem mem_dset_inl (u : V) : (Sum.inl u : V ⊕ (E × Gad)) ∈ dset s t C ↔ u ∈ C := by
+  simp [mem_dset, dpred]
+
+/-- A cover-lift has no unresolved host edge, hence incurs no local-overhead penalty. -/
+theorem dset_no_penalty {C : Finset V} (hC : IsCover s t C) (e : E) :
+    ¬ ((Sum.inl (s e) : V ⊕ (E × Gad)) ∉ dset s t C ∧
+      (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ dset s t C) := by
+  intro h
+  rcases hC e with hs | ht
+  · exact h.1 ((mem_dset_inl s t C (s e)).2 hs)
+  · exact h.2 ((mem_dset_inl s t C (t e)).2 ht)
+
+/-- Lifting a vertex cover and then decoding it returns the same cover. -/
+theorem decode_dset {C : Finset V} (hC : IsCover s t C) :
+    decode s t (dset s t C) = C := by
+  have hbad : (Finset.univ.filter fun e : E =>
+      (Sum.inl (s e) : V ⊕ (E × Gad)) ∉ dset s t C ∧
+        (Sum.inl (t e) : V ⊕ (E × Gad)) ∉ dset s t C) = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro e he
+    exact dset_no_penalty s t hC e (by simpa using he)
+  simp only [decode, hbad, Finset.image_empty, Finset.union_empty]
+  ext u
+  simp [mem_dset_inl]
 
 /-- Every vertex cover `C` gives an independent dominating set of `h(H)` with
 `|C| + 2 |E|` vertices, provided every vertex lies on an edge. -/
@@ -255,6 +305,38 @@ theorem ids_card_eq {C₀ : Finset V} {D₀ : Finset (V ⊕ (E × Gad))} (hC₀ 
   have h2 := decode_card s t hD₀
   obtain ⟨hD, hcard⟩ := exists_ids_of_cover s t hC₀ hno
   have h3 := hDmin _ hD
+  omega
+
+/-- The converse of ratio transfer: a strict vertex-cover bound lifts to the
+corresponding additive bound for independent domination on the gadget. -/
+theorem lift_ratio {C₀ C : Finset V} {D₀ : Finset (V ⊕ (E × Gad))}
+    (hC₀ : IsCover s t C₀) (hCmin : ∀ T : Finset V, IsCover s t T → C₀.card ≤ T.card)
+    (hD₀ : IsIDS (hGraph s t) D₀)
+    (hDmin : ∀ D : Finset (V ⊕ (E × Gad)), IsIDS (hGraph s t) D → D₀.card ≤ D.card)
+    (hno : ∀ v, ∃ e, s e = v ∨ t e = v) (hC : IsCover s t C) (ε : ℝ)
+    (hbound : (C.card : ℝ) ≤ (2 - ε) * C₀.card) :
+    IsIDS (hGraph s t) (dset s t C) ∧
+      ((dset s t C).card : ℝ) ≤ D₀.card + (1 - ε) * C₀.card := by
+  obtain ⟨hD, hcard⟩ := exists_ids_of_cover s t hC hno
+  refine ⟨hD, ?_⟩
+  have hcard' : ((dset s t C).card : ℝ) = C.card + 2 * Fintype.card E := by
+    exact_mod_cast hcard
+  have hid := ids_card_eq s t hC₀ hCmin hD₀ hDmin hno
+  have hid' : (D₀.card : ℝ) = C₀.card + 2 * Fintype.card E := by
+    exact_mod_cast hid
+  nlinarith
+
+/-- An exact minimum vertex cover lifts to an exact minimum independent
+dominating set of the gadget graph. -/
+theorem lift_optimal {C₀ : Finset V} {D₀ : Finset (V ⊕ (E × Gad))}
+    (hC₀ : IsCover s t C₀) (hCmin : ∀ T : Finset V, IsCover s t T → C₀.card ≤ T.card)
+    (hD₀ : IsIDS (hGraph s t) D₀)
+    (hDmin : ∀ D : Finset (V ⊕ (E × Gad)), IsIDS (hGraph s t) D → D₀.card ≤ D.card)
+    (hno : ∀ v, ∃ e, s e = v ∨ t e = v) :
+    IsIDS (hGraph s t) (dset s t C₀) ∧ (dset s t C₀).card = D₀.card := by
+  obtain ⟨hD, hcard⟩ := exists_ids_of_cover s t hC₀ hno
+  refine ⟨hD, ?_⟩
+  have hid := ids_card_eq s t hC₀ hCmin hD₀ hDmin hno
   omega
 
 /-- A bound `|D| ≤ i(h(H)) + (1 - θ) τ(H)` gives `|C_D| ≤ (2 - θ) τ(H)`. -/
