@@ -125,17 +125,6 @@ theorem c0_output_certified {V : Type*} [DecidableEq V] (G : SimpleGraph V)
     (C0.card : ℚ) ≤ ρ * C.card + X.card := by
   exact AlmostBip.c0_output_certified G X D C0 C M ρ hρ h0 hM hDM hC
 
-theorem truncated_ratio {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X C : Finset V)
-    (M : Finset (V × V)) (k : ℕ) (hk : 0 < k) (D B : ℕ → Finset V) (ε : ℚ)
-    (hM : IsMatchingOutside G X M)
-    (hcov : ∀ j ∈ Finset.Icc 1 k, CoversOutside G X (D j))
-    (hsize : ∀ j ∈ Finset.Icc 1 k, (D j).card ≤ M.card + (B j).card)
-    (hsum : ∑ j ∈ Finset.Icc 1 k, (B j).card ≤ M.card) (hC : IsCover G C)
-    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
-    ∃ j ∈ Finset.Icc 1 k, CoversOutside G X (D j) ∧
-      (((D j ∪ X).card : ℕ) : ℚ) ≤ (1 + 1 / (k : ℚ) + 1 - ε) * C.card := by
-  exact AlmostBip.truncated_ratio G X C M k hk D B ε hM hcov hsize hsum hC hX
-
 theorem c9_capped {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X : Finset V)
     (B0 : Finset (V × V)) (Rest : List (Finset (V × V))) {T C : Finset V} (ρ : ℚ)
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)

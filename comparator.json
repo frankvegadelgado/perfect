@@ -19,7 +19,6 @@
     "AlmostBip.Public.c9_defect",
     "AlmostBip.Public.certified_two_minus_eps",
     "AlmostBip.Public.c0_output_certified",
-    "AlmostBip.Public.truncated_ratio",
     "AlmostBip.Public.c9_capped",
     "AlmostBip.Public.seeded_layer0",
     "AlmostBip.Public.fan_defect",
