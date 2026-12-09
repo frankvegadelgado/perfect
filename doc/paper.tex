@@ -450,29 +450,14 @@ The Lean 4 development in the GitHub repository \texttt{frankvegadelgado/perfect
 \end{itemize}
 The statements compared by the Lean comparator are:
 \begin{itemize}
-\item \texttt{cover\_union};
-\item \texttt{additive\_bound};
-\item \texttt{ratio\_bound\_cert};
-\item \texttt{two\_minus\_eps};
-\item \texttt{modulator\_large\_of\_not\_two\_minus\_eps};
-\item \texttt{c9\_cover};
-\item \texttt{c9\_almost\_bip};
-\item \texttt{c9\_exact\_single\_layer};
-\item \texttt{layer0\_contains};
-\item \texttt{c9\_core\_optimal};
-\item \texttt{c0\_output\_cover};
-\item \texttt{c0\_two\_minus\_eps};
-\item \texttt{two\_minus\_eps\_of\_ensemble\_choice};
-\item \texttt{c9\_two\_minus\_eps};
-\item \texttt{c9\_defect};
-\item \texttt{certified\_two\_minus\_eps};
-\item \texttt{c0\_output\_certified};
-\item \texttt{truncated\_ratio};
-\item \texttt{c9\_capped};
-\item \texttt{seeded\_layer0};
-\item \texttt{fan\_defect};
-\item \texttt{core\_optimal\_improves}.
+\item \texttt{additive\_bound}, Theorem~\ref{thm:additive};
+\item \texttt{ratio\_bound\_cert}, Theorem~\ref{thm:ratio};
+\item \texttt{two\_minus\_eps}, Theorem~\ref{thm:ratio};
+\item \texttt{c9\_almost\_bip}, Theorem~\ref{thm:c9};
+\item \texttt{c9\_core\_optimal}, Theorem~\ref{thm:core};
+\item \texttt{c9\_capped}, Corollary~\ref{cor:cappedlayers}.
 \end{itemize}
+The file \texttt{Challenge.lean} states these six theorems, each proved from the modules above, which hold the definitions, the lemmas and their proofs. The file \texttt{Solution.lean} states every result of the list as \texttt{AlmostBip.Public} theorems proved from the modules.
 The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
 Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times (the elimination and the algorithm of Salvador are cited), the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), and the data of Section~\ref{sec:data}.
 \section*{Acknowledgments}
