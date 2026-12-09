@@ -6,18 +6,42 @@ public import Mathlib
 
 set_option linter.unusedSectionVars false
 
+/-!
+# Canonical standalone challenge
+
+This file intentionally imports only Mathlib so Palomar can compile it in an
+isolated canonical environment. The implementation lives in the project
+modules imported by `Solution.lean`.
+-/
+
+/-!
+# Vertex covers and a modulator
+
+`IsCover G S`: `S` is a vertex cover of the simple graph `G`.
+`CoversOutside G X S`: `S` covers every edge of `G - X`, that is, every edge with both ends outside `X`.
+`IsMinCoverOutside G X D`: `D` is a minimum vertex cover of `G - X`.
+`BipartiteOutside G X`: `G - X` is bipartite (`X` is an odd cycle transversal).
+-/
+
 namespace AlmostBip
 
 variable {V : Type*}
 
+/-- `S` is a vertex cover of `G`. -/
 def IsCover (G : SimpleGraph V) (S : Finset V) : Prop :=
   ∀ u v, G.Adj u v → u ∈ S ∨ v ∈ S
 
+/-- `S` covers every edge of `G - X`. -/
 def CoversOutside (G : SimpleGraph V) (X S : Finset V) : Prop :=
   ∀ u v, G.Adj u v → u ∉ X → v ∉ X → u ∈ S ∨ v ∈ S
 
+/-- `D` is a minimum vertex cover of `G - X`. -/
 def IsMinCoverOutside (G : SimpleGraph V) (X D : Finset V) : Prop :=
   CoversOutside G X D ∧ ∀ S : Finset V, CoversOutside G X S → D.card ≤ S.card
+
+/-- `G - X` is bipartite. -/
+def BipartiteOutside (G : SimpleGraph V) (X : Finset V) : Prop :=
+  ∃ c : V → Bool, ∀ u v, G.Adj u v → u ∉ X → v ∉ X → c u ≠ c v
 
 end AlmostBip
 
@@ -37,6 +61,7 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
+/-- A cover of `G - X` together with `X` is a cover of `G`. -/
 theorem cover_union (G : SimpleGraph V) (X D : Finset V) (hD : CoversOutside G X D) :
     IsCover G (D ∪ X) := by
   intro u v h
@@ -48,6 +73,7 @@ theorem cover_union (G : SimpleGraph V) (X D : Finset V) (hD : CoversOutside G X
       · exact Or.inl (mem_union_left _ h')
       · exact Or.inr (mem_union_left _ h')
 
+/-- Removing `X` from a cover of `G` leaves a cover of `G - X`. -/
 theorem restrict_cover (G : SimpleGraph V) (X C : Finset V) (hC : IsCover G C) :
     CoversOutside G X (C \ X) := by
   intro u v h hu hv
@@ -55,10 +81,12 @@ theorem restrict_cover (G : SimpleGraph V) (X C : Finset V) (hC : IsCover G C) :
   · exact Or.inl (mem_sdiff.2 ⟨h', hu⟩)
   · exact Or.inr (mem_sdiff.2 ⟨h', hv⟩)
 
+/-- A minimum cover of `G - X` is a lower bound on the size of every cover of `G`. -/
 theorem lower_bound_outside (G : SimpleGraph V) (X D C : Finset V)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C) : D.card ≤ C.card :=
   le_trans (hD.2 _ (restrict_cover G X C hC)) (card_le_card sdiff_subset)
 
+/-- The cover `D ∪ X` is at most `|X|` larger than any cover of `G`. -/
 theorem additive_bound (G : SimpleGraph V) (X D C : Finset V)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C) :
     (D ∪ X).card ≤ C.card + X.card := by
@@ -66,6 +94,8 @@ theorem additive_bound (G : SimpleGraph V) (X D C : Finset V)
   have h3 : (D ∪ X).card ≤ D.card + X.card := card_union_le D X
   omega
 
+/-- Ratio form in terms of `|D|`, a lower bound on `τ` that is computable when `G - X` is
+bipartite. -/
 theorem ratio_bound_cert (G : SimpleGraph V) (X D C : Finset V)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C) (hpos : 0 < D.card) :
     ((D ∪ X).card : ℚ) ≤ (1 + (X.card : ℚ) / D.card) * C.card := by
@@ -76,6 +106,8 @@ theorem ratio_bound_cert (G : SimpleGraph V) (X D C : Finset V)
   have e : (1 + (X.card : ℚ) / D.card) * D.card = D.card + X.card := by field_simp
   nlinarith
 
+/-- If the modulator is at most a `(1 - ε)` fraction of `τ`, the cover `D ∪ X` is within `2 - ε`
+of `τ`. -/
 theorem two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (ε : ℚ)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C)
     (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
@@ -84,9 +116,18 @@ theorem two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (ε : ℚ)
     exact_mod_cast additive_bound G X D C hD hC
   linarith
 
+/-- Semantic contract for Salvador 0.1.7's optional `c0` certificate: `D` is
+an exact residual cover and the returned cover is `D ∪ X`. -/
 def IsC0Certificate (G : SimpleGraph V) (X D C0 : Finset V) : Prop :=
   IsMinCoverOutside G X D ∧ C0 = D ∪ X
 
+theorem c0_cover (G : SimpleGraph V) (X D C0 : Finset V)
+    (h0 : IsC0Certificate G X D C0) : IsCover G C0 := by
+  rw [h0.2]
+  exact cover_union G X D h0.1.1
+
+/-- Contrapositive of `two_minus_eps`: if `D ∪ X` is larger than `(2 - ε)` times the size of a
+cover `C`, then the modulator `X` is larger than `(1 - ε)` times the size of `C`. -/
 theorem modulator_large_of_not_two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (ε : ℚ)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C)
     (hbad : (2 - ε) * (C.card : ℚ) < ((D ∪ X).card : ℚ)) :
@@ -94,13 +135,23 @@ theorem modulator_large_of_not_two_minus_eps (G : SimpleGraph V) (X D C : Finset
   by_contra h
   exact absurd (two_minus_eps G X D C ε hD hC (not_lt.mp h)) (not_le.mpr hbad)
 
+/-- The output of Salvador's linear-time `c0` without the exactness flag: `D` covers
+`G - X` (a bipartite cover computed with a bounded number of Hopcroft--Karp phases) and
+`C0 = D ∪ X`.  Minimality of `D` is not part of this contract; it holds when the last phase
+finds no augmenting path, which is `IsC0Certificate`. -/
 def IsC0Output (G : SimpleGraph V) (X D C0 : Finset V) : Prop :=
   CoversOutside G X D ∧ C0 = D ∪ X
 
+/-- Every output of `c0` is a valid cover, exact or not. -/
 theorem c0_output_cover (G : SimpleGraph V) (X D C0 : Finset V)
     (h0 : IsC0Output G X D C0) : IsCover G C0 := by
   rw [h0.2]
   exact cover_union G X D h0.1
+
+/-- An exact certificate is an output of `c0`. -/
+theorem IsC0Certificate.toOutput {G : SimpleGraph V} {X D C0 : Finset V}
+    (h0 : IsC0Certificate G X D C0) : IsC0Output G X D C0 :=
+  ⟨h0.1.1, h0.2⟩
 
 theorem c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
     (h0 : IsC0Certificate G X D C0) (hC : IsCover G C)
@@ -109,12 +160,17 @@ theorem c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
   rw [h0.2]
   exact two_minus_eps G X D C ε h0.1 hC hX
 
+/-- `T` is a valid non-increasing improvement of the cover `S`. -/
 def IsNonIncreasingCover (G : SimpleGraph V) (S T : Finset V) : Prop :=
   IsCover G T ∧ T.card ≤ S.card
 
+/-- `T` is the valid result selected from an ensemble of candidate covers. -/
 def IsEnsembleChoice (G : SimpleGraph V) (Candidates : List (Finset V)) (T : Finset V) : Prop :=
   IsCover G T ∧ ∀ S ∈ Candidates, T.card ≤ S.card
 
+/-- If an ensemble retains a locally improved exact modulator certificate, its
+selected cover is within `2 - ε` of every reference cover satisfying the
+modulator-size hypothesis. -/
 theorem two_minus_eps_of_ensemble_choice
     (G : SimpleGraph V) (X D I T C : Finset V) (Candidates : List (Finset V)) (ε : ℚ)
     (hD : IsMinCoverOutside G X D)
@@ -161,21 +217,27 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
+/-- A layer is a finite set of ordered pairs, each an edge of `G`. -/
 def IsEdgeSet (G : SimpleGraph V) (B : Finset (V × V)) : Prop :=
   ∀ p ∈ B, G.Adj p.1 p.2
 
+/-- A bipartite layer: a set of edges of `G` whose ends get different colours. -/
 def IsLayer (G : SimpleGraph V) (B : Finset (V × V)) : Prop :=
   IsEdgeSet G B ∧ ∃ c : V → Bool, ∀ p ∈ B, c p.1 ≠ c p.2
 
+/-- `S` selects an end of every pair of `B`. -/
 def CoversPairs (B : Finset (V × V)) (S : Finset V) : Prop :=
   ∀ p ∈ B, p.1 ∈ S ∨ p.2 ∈ S
 
+/-- `A` is a smallest set selecting an end of every pair of `B`. -/
 def IsMinCoverPairs (B : Finset (V × V)) (A : Finset V) : Prop :=
   CoversPairs B A ∧ ∀ A' : Finset V, CoversPairs B A' → A.card ≤ A'.card
 
+/-- The pairs of `B` with no end in `S`. -/
 def residual (S : Finset V) (B : Finset (V × V)) : Finset (V × V) :=
   B.filter (fun p => p.1 ∉ S ∧ p.2 ∉ S)
 
+/-- The sequential scheme of `c9` for one order of the layers. -/
 inductive Run (P : Finset (V × V) → Finset V → Prop) :
     Finset V → List (Finset (V × V)) → Finset V → Prop
   | nil (S : Finset V) : Run P S [] S
@@ -196,6 +258,7 @@ theorem run_mono {P : Finset (V × V) → Finset V → Prop} {S T : Finset V}
   | nil S => exact Subset.rfl
   | cons S B Bs A T hA _ ih => exact (subset_union_left).trans ih
 
+/-- Every layer is covered by the final selection, for any routine returning covers. -/
 theorem run_covers {P : Finset (V × V) → Finset V → Prop}
     (hP : ∀ B A, P B A → CoversPairs B A) {S T : Finset V} {Bs : List (Finset (V × V))}
     (h : Run P S Bs T) : ∀ B ∈ Bs, CoversPairs B T := by
@@ -216,6 +279,7 @@ theorem run_covers {P : Finset (V × V) → Finset V → Prop}
           · exact Or.inr (hmono (mem_union_right _ h))
     · exact ih B' hB'
 
+/-- `c9` is a vertex cover: if every edge of `G` lies in a layer, the scheme returns a cover. -/
 theorem run_cover {P : Finset (V × V) → Finset V → Prop}
     (hP : ∀ B A, P B A → CoversPairs B A) (G : SimpleGraph V) {T : Finset V}
     {Bs : List (Finset (V × V))} (h : Run P ∅ Bs T)
@@ -229,6 +293,8 @@ theorem run_cover {P : Finset (V × V) → Finset V → Prop}
     · exact Or.inr h1
     · exact Or.inl h1
 
+/-- With minimum covers of the layers, every layer after a selection covering `G - X` adds at most
+`|X|` vertices: `X` covers every pair of the layer that is not yet covered. -/
 theorem run_card_le (G : SimpleGraph V) (X : Finset V) {S T : Finset V}
     {Bs : List (Finset (V × V))} (h : Run IsMinCoverPairs S Bs T) :
     (∀ B ∈ Bs, IsEdgeSet G B) → CoversOutside G X S →
@@ -257,6 +323,9 @@ theorem run_card_le (G : SimpleGraph V) (X : Finset V) {S T : Finset V}
     simp only [List.length_cons]
     nlinarith
 
+/-- Layer `0` contains every edge of `G - X` and is solved first: the final cover has at most
+`τ + (t - 1) |X|` vertices, where `t - 1` is the number of further layers and `τ` the size of any
+vertex cover of `G`. -/
 theorem c9_almost_bip (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V}
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
@@ -281,6 +350,7 @@ theorem c9_almost_bip (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     simp only [empty_union] at this
     omega
 
+/-- Ratio form: if the extra layers cost at most `(1 - ε) τ`, the ratio is at most `2 - ε`. -/
 theorem c9_two_minus_eps (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V} (ε : ℚ)
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
@@ -293,6 +363,8 @@ theorem c9_two_minus_eps (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V
     exact_mod_cast h
   linarith
 
+/-- One layer (`X = ∅`, a bipartite graph): `c9` returns a vertex cover that is no larger than any
+other, that is, a minimum vertex cover. -/
 theorem c9_exact_single_layer (G : SimpleGraph V) (B0 : Finset (V × V)) {T : Finset V}
     (hB0 : IsEdgeSet G B0)
     (hall : ∀ u v, G.Adj u v → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
@@ -306,6 +378,9 @@ theorem c9_exact_single_layer (G : SimpleGraph V) (B0 : Finset (V × V)) {T : Fi
     simpa using this
 
 omit [DecidableEq V] in
+/-- The majority colouring `χ` of layer `0` only has to agree with a proper 2-colouring `c` of
+`G - X` outside `X`: then every edge of `G - X` has ends of different `χ`-colours and lies in layer
+`0`, and layer `0` is a bipartite layer. -/
 theorem layer0_contains (G : SimpleGraph V) (X : Finset V) (χ c : V → Bool) (B0 : Finset (V × V))
     (hB0 : ∀ p, p ∈ B0 ↔ G.Adj p.1 p.2 ∧ χ p.1 ≠ χ p.2)
     (hc : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → c u ≠ c v)
@@ -326,6 +401,8 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
+/-- Layer `0` misses some edges of `G - X`, all of which are covered by `W`: the bound of
+`c9_almost_bip` holds with the modulator `X ∪ W`. -/
 theorem c9_defect (G : SimpleGraph V) (X W : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V}
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
@@ -346,14 +423,18 @@ theorem c9_defect (G : SimpleGraph V) (X W : Finset V) (B0 : Finset (V × V))
     Nat.mul_le_mul_left _ hle
   omega
 
+/-- `S` and `Cref` have the same vertices of the core `R`. -/
 def AgreeOn (R Cref S : Finset V) : Prop :=
   ∀ r ∈ R, r ∈ S ↔ r ∈ Cref
 
+/-- `S` is a smallest vertex cover of `G` among those that agree with `Cref` on the core `R`. -/
 def IsCoreOptimal (G : SimpleGraph V) (R Cref S : Finset V) : Prop :=
   IsCover G S ∧ AgreeOn R Cref S ∧
     ∀ S' : Finset V, IsCover G S' → AgreeOn R Cref S' → S.card ≤ S'.card
 
 omit [DecidableEq V] in
+/-- For every vertex cover `Cref` and every core `R` there is a core-optimal cover that is no
+larger than `Cref`. -/
 theorem exists_core_optimal (G : SimpleGraph V) (R Cref : Finset V) (h : IsCover G Cref) :
     ∃ S, IsCoreOptimal G R Cref S ∧ S.card ≤ Cref.card := by
   classical
@@ -364,6 +445,13 @@ theorem exists_core_optimal (G : SimpleGraph V) (R Cref : Finset V) (h : IsCover
   · rw [hc]; exact Nat.find_min' hex ⟨S', hS', hA', rfl⟩
   · rw [hc]; exact Nat.find_min' hex ⟨Cref, h, fun _ _ => Iff.rfl, rfl⟩
 
+omit [DecidableEq V] in
+/-- With an empty core the core-optimal cover is a minimum vertex cover of `G`. -/
+theorem core_optimal_empty {G : SimpleGraph V} {Cref S : Finset V}
+    (h : IsCoreOptimal G ∅ Cref S) : ∀ C : Finset V, IsCover G C → S.card ≤ C.card :=
+  fun C hC => h.2.2 C hC (fun r hr => by simp at hr)
+
+/-- No vertex outside the core can be removed from a core-optimal cover. -/
 theorem core_optimal_erase {G : SimpleGraph V} {R Cref S : Finset V}
     (h : IsCoreOptimal G R Cref S) : ∀ v ∈ S, v ∉ R → ¬ IsCover G (S.erase v) := by
   intro v hv hvR hcov
@@ -378,6 +466,9 @@ theorem core_optimal_erase {G : SimpleGraph V} {R Cref S : Finset V}
   have h2 : (S.erase v).card < S.card := card_erase_lt_of_mem hv
   omega
 
+/-- The cover `T` of `c9`, improved by the exact step on the part outside any core `R`: the result
+is a cover, is core-optimal for the reference `T`, has no removable vertex outside `R`, and has at
+most `τ + (t - 1)(|X| + |W|)` vertices. -/
 theorem c9_core_optimal (G : SimpleGraph V) (X W R : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V}
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
@@ -399,10 +490,12 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
+/-- `M` is a matching of `G - X`: pairs of adjacent vertices outside `X`, pairwise disjoint. -/
 def IsMatchingOutside (G : SimpleGraph V) (X : Finset V) (M : Finset (V × V)) : Prop :=
   (∀ p ∈ M, G.Adj p.1 p.2 ∧ p.1 ∉ X ∧ p.2 ∉ X) ∧
   ∀ p ∈ M, ∀ q ∈ M, p ≠ q → p.1 ≠ q.1 ∧ p.1 ≠ q.2 ∧ p.2 ≠ q.1 ∧ p.2 ≠ q.2
 
+/-- A matching of `G - X` has at most `|C \ X|` edges, for every vertex cover `C` of `G`. -/
 theorem matching_le_cover (G : SimpleGraph V) (X C : Finset V) (M : Finset (V × V))
     (hM : IsMatchingOutside G X M) (hC : IsCover G C) : M.card ≤ (C \ X).card := by
   classical
@@ -432,6 +525,8 @@ theorem matching_le_cover (G : SimpleGraph V) (X C : Finset V) (M : Finset (V ×
     · exact d3 h
     · exact d4 h
 
+/-- A cover `D` of `G - X` with at most `ρ |M|` vertices, for a matching `M` of `G - X`, gives a cover
+`D ∪ X` of `G` with at most `ρ |C| + |X|` vertices, for every vertex cover `C` of `G`. -/
 theorem certified_ratio (G : SimpleGraph V) (X D C : Finset V) (M : Finset (V × V)) (ρ : ℚ)
     (hρ : 0 ≤ ρ) (hM : IsMatchingOutside G X M) (hDM : (D.card : ℚ) ≤ ρ * M.card)
     (hC : IsCover G C) :
@@ -443,6 +538,7 @@ theorem certified_ratio (G : SimpleGraph V) (X D C : Finset V) (M : Finset (V ×
   have h3 := mul_le_mul_of_nonneg_left h1 hρ
   linarith
 
+/-- The `2 - ε` form of `certified_ratio`: `|D ∪ X| ≤ (ρ + 1 - ε) |C|` when `|X| ≤ (1 - ε) |C|`. -/
 theorem certified_two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (M : Finset (V × V))
     (ρ ε : ℚ) (hρ : 0 ≤ ρ) (hM : IsMatchingOutside G X M)
     (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C)
@@ -451,12 +547,59 @@ theorem certified_two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (M : Fins
   have h := certified_ratio G X D C M ρ hρ hM hDM hC
   linarith
 
+/-- The output of `c0` with a cover `D` of `G - X` of at most `ρ |M|` vertices, for a matching `M` of
+`G - X`, has at most `ρ |C| + |X|` vertices. -/
 theorem c0_output_certified (G : SimpleGraph V) (X D C0 C : Finset V) (M : Finset (V × V))
     (ρ : ℚ) (hρ : 0 ≤ ρ) (h0 : IsC0Output G X D C0) (hM : IsMatchingOutside G X M)
     (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C) :
     (C0.card : ℚ) ≤ ρ * C.card + X.card := by
   rw [h0.2]
   exact certified_ratio G X D C M ρ hρ hM hDM hC
+
+omit [DecidableEq V] in
+/-- Among `k` layers whose sizes add up to at most `m`, one has at most `m / k` vertices. -/
+theorem exists_small_layer {k m : ℕ} (hk : 0 < k) (B : ℕ → Finset V)
+    (hsum : ∑ j ∈ Icc 1 k, (B j).card ≤ m) :
+    ∃ j ∈ Icc 1 k, k * (B j).card ≤ m := by
+  by_contra h
+  push Not at h
+  have hne : (Icc 1 k).Nonempty := ⟨1, mem_Icc.2 ⟨le_refl 1, hk⟩⟩
+  have hlt : ∑ j ∈ Icc 1 k, m < ∑ j ∈ Icc 1 k, k * (B j).card :=
+    Finset.sum_lt_sum_of_nonempty hne (fun j hj => h j hj)
+  have h1 : ∑ j ∈ Icc 1 k, m = k * m := by simp
+  have h2 : ∑ j ∈ Icc 1 k, k * (B j).card = k * ∑ j ∈ Icc 1 k, (B j).card := by
+    rw [Finset.mul_sum]
+  rw [h1, h2] at hlt
+  have := Nat.lt_of_mul_lt_mul_left hlt
+  omega
+
+/-- Truncated Kőnig covers.  If the covers `D j` of `G - X` have `|D j| ≤ |M| + |B j|` for
+`j = 1, …, k`, where the layers `B j` have at most `|M|` vertices in total, then some `D j` satisfies
+`|D j ∪ X| ≤ (2 + 1/k - ε) |C|` for every vertex cover `C` of `G` with `|X| ≤ (1 - ε) |C|`. -/
+theorem truncated_ratio (G : SimpleGraph V) (X C : Finset V) (M : Finset (V × V)) (k : ℕ)
+    (hk : 0 < k) (D B : ℕ → Finset V) (ε : ℚ) (hM : IsMatchingOutside G X M)
+    (hcov : ∀ j ∈ Icc 1 k, CoversOutside G X (D j))
+    (hsize : ∀ j ∈ Icc 1 k, (D j).card ≤ M.card + (B j).card)
+    (hsum : ∑ j ∈ Icc 1 k, (B j).card ≤ M.card) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    ∃ j ∈ Icc 1 k, CoversOutside G X (D j) ∧
+      (((D j ∪ X).card : ℕ) : ℚ) ≤ (1 + 1 / (k : ℚ) + 1 - ε) * C.card := by
+  obtain ⟨j, hj, hB⟩ := exists_small_layer hk B hsum
+  refine ⟨j, hj, hcov j hj, ?_⟩
+  have hk' : (0 : ℚ) < k := by exact_mod_cast hk
+  have h1 : k * (D j).card ≤ (k + 1) * M.card := by
+    calc k * (D j).card ≤ k * (M.card + (B j).card) := Nat.mul_le_mul_left k (hsize j hj)
+      _ = k * M.card + k * (B j).card := mul_add _ _ _
+      _ ≤ k * M.card + M.card := Nat.add_le_add_left hB _
+      _ = (k + 1) * M.card := by ring
+  have h2 : ((k : ℚ)) * (D j).card ≤ ((k : ℚ) + 1) * M.card := by exact_mod_cast h1
+  have h3 : ((D j).card : ℚ) ≤ (1 + 1 / (k : ℚ)) * M.card := by
+    have h4 : (1 + 1 / (k : ℚ)) * M.card = ((k : ℚ) + 1) * M.card / k := by
+      field_simp
+    rw [h4, le_div_iff₀ hk']
+    linarith
+  have hρ : (0 : ℚ) ≤ 1 + 1 / (k : ℚ) := by positivity
+  exact certified_two_minus_eps G X (D j) C M (1 + 1 / (k : ℚ)) ε hρ hM h3 hC hX
 
 end AlmostBip
 
@@ -481,6 +624,7 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
+/-- `A` covers the pairs of `B` and has at most `ρ` times the size of any other cover of `B`. -/
 def IsCappedCoverPairs (ρ : ℚ) (B : Finset (V × V)) (A : Finset V) : Prop :=
   CoversPairs B A ∧ ∀ A' : Finset V, CoversPairs B A' → (A.card : ℚ) ≤ ρ * A'.card
 
@@ -517,6 +661,7 @@ theorem run_card_le_capped (G : SimpleGraph V) (X : Finset V) (ρ : ℚ) {S T : 
     rw [e]
     linarith
 
+/-- `c9` with a routine that is only within `ρ` of optimal on every layer. -/
 theorem c9_capped (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V} (ρ : ℚ)
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
@@ -543,6 +688,9 @@ theorem c9_capped (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     linarith
 
 omit [DecidableEq V] in
+/-- The parity of the distance to the root of the component of `G - X`, given by a breadth-first
+search (`r` is the root, `d` the distance, every vertex at distance `n + 1` has a neighbour at
+distance `n` in the same component), is a proper 2-colouring of `G - X`. -/
 theorem seeded_proper (G : SimpleGraph V) (X : Finset V) (c : V → Bool) (r : V → V) (d : V → ℕ)
     (hc : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → c u ≠ c v)
     (hroot : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → r u = r v)
@@ -582,6 +730,8 @@ theorem seeded_proper (G : SimpleGraph V) (X : Finset V) (c : V → Bool) (r : V
   cases c u <;> cases c v <;> cases c (r v) <;> simp
 
 omit [DecidableEq V] in
+/-- Layer `0` built from the parity of the breadth-first distance in `G - X` contains every edge of
+`G - X`. -/
 theorem seeded_layer0 (G : SimpleGraph V) (X : Finset V) (c : V → Bool) (r : V → V) (d : V → ℕ)
     (χ : V → Bool) (B0 : Finset (V × V))
     (hB0 : ∀ p, p ∈ B0 ↔ G.Adj p.1 p.2 ∧ χ p.1 ≠ χ p.2)
@@ -596,6 +746,8 @@ theorem seeded_layer0 (G : SimpleGraph V) (X : Finset V) (c : V → Bool) (r : V
     (fun u v huv hu hv => by rw [hχ u hu, hχ v hv]; exact hp u v huv hu hv) (fun _ _ => rfl)
 
 omit [DecidableEq V] in
+/-- A colouring that is constant on a path puts no edge of the path in layer `0`, and a set that
+covers the edges of the path has at least `n / 2` vertices. -/
 theorem fan_defect (G : SimpleGraph V) (v : ℕ → V) (n : ℕ) (χ : V → Bool) (B0 : Finset (V × V))
     (hinj : Function.Injective v) (_hpath : ∀ i, i + 1 < n → G.Adj (v i) (v (i + 1)))
     (hχ : ∀ i, i < n → χ (v i) = true)
@@ -636,6 +788,8 @@ theorem fan_defect (G : SimpleGraph V) (v : ℕ → V) (n : ℕ) (χ : V → Boo
     have := Finset.card_le_card_of_injOn f hmaps hinjf
     simpa using this
 
+/-- If a vertex outside the core can be removed from the reference cover (all its neighbours are in
+the cover), the core-optimal cover is strictly smaller. -/
 theorem core_optimal_improves (G : SimpleGraph V) (R T S : Finset V)
     (hS : IsCoreOptimal G R T S) (v : V) (hv : v ∈ T) (hvR : v ∉ R)
     (hN : ∀ u, G.Adj v u → u ∈ T) (hT : IsCover G T) : S.card + 1 ≤ T.card := by
@@ -785,6 +939,17 @@ theorem c0_output_certified {V : Type*} [DecidableEq V] (G : SimpleGraph V)
     (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C) :
     (C0.card : ℚ) ≤ ρ * C.card + X.card := by
   exact AlmostBip.c0_output_certified G X D C0 C M ρ hρ h0 hM hDM hC
+
+theorem truncated_ratio {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X C : Finset V)
+    (M : Finset (V × V)) (k : ℕ) (hk : 0 < k) (D B : ℕ → Finset V) (ε : ℚ)
+    (hM : IsMatchingOutside G X M)
+    (hcov : ∀ j ∈ Finset.Icc 1 k, CoversOutside G X (D j))
+    (hsize : ∀ j ∈ Finset.Icc 1 k, (D j).card ≤ M.card + (B j).card)
+    (hsum : ∑ j ∈ Finset.Icc 1 k, (B j).card ≤ M.card) (hC : IsCover G C)
+    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
+    ∃ j ∈ Finset.Icc 1 k, CoversOutside G X (D j) ∧
+      (((D j ∪ X).card : ℕ) : ℚ) ≤ (1 + 1 / (k : ℚ) + 1 - ε) * C.card := by
+  exact AlmostBip.truncated_ratio G X C M k hk D B ε hM hcov hsize hsum hC hX
 
 theorem c9_capped {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X : Finset V)
     (B0 : Finset (V × V)) (Rest : List (Finset (V × V))) {T C : Finset V} (ρ : ℚ)
