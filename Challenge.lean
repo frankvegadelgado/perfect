@@ -99,23 +99,6 @@ theorem Public.c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : 
   rw [h0.2]
   exact two_minus_eps G X D C ε h0.1 hC hX
 
-def IsNonIncreasingCover (G : SimpleGraph V) (S T : Finset V) : Prop :=
-  IsCover G T ∧ T.card ≤ S.card
-
-def IsEnsembleChoice (G : SimpleGraph V) (Candidates : List (Finset V)) (T : Finset V) : Prop :=
-  IsCover G T ∧ ∀ S ∈ Candidates, T.card ≤ S.card
-
-theorem Public.two_minus_eps_of_ensemble_choice
-    (G : SimpleGraph V) (X D I T C : Finset V) (Candidates : List (Finset V)) (ε : ℚ)
-    (hD : IsMinCoverOutside G X D)
-    (hI : IsNonIncreasingCover G (D ∪ X) I)
-    (hT : IsEnsembleChoice G Candidates T) (hmem : I ∈ Candidates)
-    (hC : IsCover G C) (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
-    (T.card : ℚ) ≤ (2 - ε) * C.card := by
-  have hcert := two_minus_eps G X D C ε hD hC hX
-  have hle : T.card ≤ (D ∪ X).card := (hT.2 I hmem).trans hI.2
-  exact le_trans (by exact_mod_cast hle) hcert
-
 end AlmostBip
 
 namespace AlmostBip
@@ -244,18 +227,6 @@ theorem c9_almost_bip (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     simp only [empty_union] at this
     omega
 
-theorem Public.c9_two_minus_eps (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
-    (Rest : List (Finset (V × V))) {T C : Finset V} (ε : ℚ)
-    (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
-    (hcont : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
-    (hrun : Run IsMinCoverPairs ∅ (B0 :: Rest) T) (hC : IsCover G C)
-    (hX : ((Rest.length * X.card : ℕ) : ℚ) ≤ (1 - ε) * C.card) :
-    (T.card : ℚ) ≤ (2 - ε) * C.card := by
-  have h := c9_almost_bip G X B0 Rest hB0 hRest hcont hrun hC
-  have h' : (T.card : ℚ) ≤ (C.card : ℚ) + ((Rest.length * X.card : ℕ) : ℚ) := by
-    exact_mod_cast h
-  linarith
-
 theorem Public.c9_exact_single_layer (G : SimpleGraph V) (B0 : Finset (V × V)) {T : Finset V}
     (hB0 : IsEdgeSet G B0)
     (hall : ∀ u v, G.Adj u v → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
@@ -289,7 +260,7 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
-theorem c9_defect (G : SimpleGraph V) (X W : Finset V) (B0 : Finset (V × V))
+theorem Public.c9_defect (G : SimpleGraph V) (X W : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V}
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
     (hW : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∉ B0 → (v, u) ∉ B0 → u ∈ W ∨ v ∈ W)
@@ -315,44 +286,6 @@ def AgreeOn (R Cref S : Finset V) : Prop :=
 def IsCoreOptimal (G : SimpleGraph V) (R Cref S : Finset V) : Prop :=
   IsCover G S ∧ AgreeOn R Cref S ∧
     ∀ S' : Finset V, IsCover G S' → AgreeOn R Cref S' → S.card ≤ S'.card
-
-omit [DecidableEq V] in
-theorem exists_core_optimal (G : SimpleGraph V) (R Cref : Finset V) (h : IsCover G Cref) :
-    ∃ S, IsCoreOptimal G R Cref S ∧ S.card ≤ Cref.card := by
-  classical
-  have hex : ∃ n, ∃ S : Finset V, IsCover G S ∧ AgreeOn R Cref S ∧ S.card = n :=
-    ⟨_, Cref, h, fun _ _ => Iff.rfl, rfl⟩
-  obtain ⟨S, hS, hA, hc⟩ := Nat.find_spec hex
-  refine ⟨S, ⟨hS, hA, fun S' hS' hA' => ?_⟩, ?_⟩
-  · rw [hc]; exact Nat.find_min' hex ⟨S', hS', hA', rfl⟩
-  · rw [hc]; exact Nat.find_min' hex ⟨Cref, h, fun _ _ => Iff.rfl, rfl⟩
-
-theorem core_optimal_erase {G : SimpleGraph V} {R Cref S : Finset V}
-    (h : IsCoreOptimal G R Cref S) : ∀ v ∈ S, v ∉ R → ¬ IsCover G (S.erase v) := by
-  intro v hv hvR hcov
-  have hagree : AgreeOn R Cref (S.erase v) := by
-    intro r hr
-    have hne : r ≠ v := fun e => hvR (e ▸ hr)
-    rw [mem_erase]
-    constructor
-    · exact fun hh => (h.2.1 r hr).mp hh.2
-    · exact fun hh => ⟨hne, (h.2.1 r hr).mpr hh⟩
-  have h1 := h.2.2 _ hcov hagree
-  have h2 : (S.erase v).card < S.card := card_erase_lt_of_mem hv
-  omega
-
-theorem Public.c9_core_optimal (G : SimpleGraph V) (X W R : Finset V) (B0 : Finset (V × V))
-    (Rest : List (Finset (V × V))) {T C : Finset V}
-    (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
-    (hW : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∉ B0 → (v, u) ∉ B0 → u ∈ W ∨ v ∈ W)
-    (hall : ∀ u v, G.Adj u v → ∃ B ∈ B0 :: Rest, (u, v) ∈ B ∨ (v, u) ∈ B)
-    (hrun : Run IsMinCoverPairs ∅ (B0 :: Rest) T) (hC : IsCover G C) :
-    ∃ S, IsCoreOptimal G R T S ∧ (∀ v ∈ S, v ∉ R → ¬ IsCover G (S.erase v)) ∧
-      S.card ≤ T.card ∧ S.card ≤ C.card + Rest.length * (X.card + W.card) := by
-  have hT : IsCover G T := run_cover (fun B A h => h.1) G hrun hall
-  obtain ⟨S, hS, hle⟩ := exists_core_optimal G R T hT
-  exact ⟨S, hS, core_optimal_erase hS, hle,
-    hle.trans (c9_defect G X W B0 Rest hB0 hRest hW hrun hC)⟩
 
 end AlmostBip
 
@@ -406,7 +339,7 @@ theorem certified_ratio (G : SimpleGraph V) (X D C : Finset V) (M : Finset (V ×
   have h3 := mul_le_mul_of_nonneg_left h1 hρ
   linarith
 
-theorem certified_two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (M : Finset (V × V))
+theorem Public.certified_two_minus_eps (G : SimpleGraph V) (X D C : Finset V) (M : Finset (V × V))
     (ρ ε : ℚ) (hρ : 0 ≤ ρ) (hM : IsMatchingOutside G X M)
     (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C)
     (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
@@ -420,47 +353,6 @@ theorem Public.c0_output_certified (G : SimpleGraph V) (X D C0 C : Finset V) (M 
     (C0.card : ℚ) ≤ ρ * C.card + X.card := by
   rw [h0.2]
   exact certified_ratio G X D C M ρ hρ hM hDM hC
-
-omit [DecidableEq V] in
-theorem exists_small_layer {k m : ℕ} (hk : 0 < k) (B : ℕ → Finset V)
-    (hsum : ∑ j ∈ Icc 1 k, (B j).card ≤ m) :
-    ∃ j ∈ Icc 1 k, k * (B j).card ≤ m := by
-  by_contra h
-  push Not at h
-  have hne : (Icc 1 k).Nonempty := ⟨1, mem_Icc.2 ⟨le_refl 1, hk⟩⟩
-  have hlt : ∑ j ∈ Icc 1 k, m < ∑ j ∈ Icc 1 k, k * (B j).card :=
-    Finset.sum_lt_sum_of_nonempty hne (fun j hj => h j hj)
-  have h1 : ∑ j ∈ Icc 1 k, m = k * m := by simp
-  have h2 : ∑ j ∈ Icc 1 k, k * (B j).card = k * ∑ j ∈ Icc 1 k, (B j).card := by
-    rw [Finset.mul_sum]
-  rw [h1, h2] at hlt
-  have := Nat.lt_of_mul_lt_mul_left hlt
-  omega
-
-theorem Public.truncated_ratio (G : SimpleGraph V) (X C : Finset V) (M : Finset (V × V)) (k : ℕ)
-    (hk : 0 < k) (D B : ℕ → Finset V) (ε : ℚ) (hM : IsMatchingOutside G X M)
-    (hcov : ∀ j ∈ Icc 1 k, CoversOutside G X (D j))
-    (hsize : ∀ j ∈ Icc 1 k, (D j).card ≤ M.card + (B j).card)
-    (hsum : ∑ j ∈ Icc 1 k, (B j).card ≤ M.card) (hC : IsCover G C)
-    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
-    ∃ j ∈ Icc 1 k, CoversOutside G X (D j) ∧
-      (((D j ∪ X).card : ℕ) : ℚ) ≤ (1 + 1 / (k : ℚ) + 1 - ε) * C.card := by
-  obtain ⟨j, hj, hB⟩ := exists_small_layer hk B hsum
-  refine ⟨j, hj, hcov j hj, ?_⟩
-  have hk' : (0 : ℚ) < k := by exact_mod_cast hk
-  have h1 : k * (D j).card ≤ (k + 1) * M.card := by
-    calc k * (D j).card ≤ k * (M.card + (B j).card) := Nat.mul_le_mul_left k (hsize j hj)
-      _ = k * M.card + k * (B j).card := mul_add _ _ _
-      _ ≤ k * M.card + M.card := Nat.add_le_add_left hB _
-      _ = (k + 1) * M.card := by ring
-  have h2 : ((k : ℚ)) * (D j).card ≤ ((k : ℚ) + 1) * M.card := by exact_mod_cast h1
-  have h3 : ((D j).card : ℚ) ≤ (1 + 1 / (k : ℚ)) * M.card := by
-    have h4 : (1 + 1 / (k : ℚ)) * M.card = ((k : ℚ) + 1) * M.card / k := by
-      field_simp
-    rw [h4, le_div_iff₀ hk']
-    linarith
-  have hρ : (0 : ℚ) ≤ 1 + 1 / (k : ℚ) := by positivity
-  exact certified_two_minus_eps G X (D j) C M (1 + 1 / (k : ℚ)) ε hρ hM h3 hC hX
 
 end AlmostBip
 
@@ -694,20 +586,5 @@ theorem layer0_contains {V : Type*} (G : SimpleGraph V) (X : Finset V) (χ c : V
     IsLayer G B0 ∧ ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∈ B0 ∨ (v, u) ∈ B0 := by
   classical
   exact AlmostBip.layer0_contains G X χ c B0 hB0 hc hχ
-
-theorem c9_defect {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X W : Finset V)
-    (B0 : Finset (V × V)) (Rest : List (Finset (V × V))) {T C : Finset V}
-    (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
-    (hW : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∉ B0 → (v, u) ∉ B0 → u ∈ W ∨ v ∈ W)
-    (hrun : Run IsMinCoverPairs ∅ (B0 :: Rest) T) (hC : IsCover G C) :
-    T.card ≤ C.card + Rest.length * (X.card + W.card) := by
-  exact AlmostBip.c9_defect G X W B0 Rest hB0 hRest hW hrun hC
-
-theorem certified_two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V)
-    (X D C : Finset V) (M : Finset (V × V)) (ρ ε : ℚ) (hρ : 0 ≤ ρ)
-    (hM : IsMatchingOutside G X M) (hDM : (D.card : ℚ) ≤ ρ * M.card) (hC : IsCover G C)
-    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
-    (((D ∪ X).card : ℕ) : ℚ) ≤ (ρ + 1 - ε) * C.card := by
-  exact AlmostBip.certified_two_minus_eps G X D C M ρ ε hρ hM hDM hC hX
 
 end AlmostBip.Public
