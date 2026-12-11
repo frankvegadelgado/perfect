@@ -150,7 +150,7 @@ theorem run_covers {P : Finset (V × V) → Finset V → Prop}
           · exact Or.inr (hmono (mem_union_right _ h))
     · exact ih B' hB'
 
-theorem Public.c9_cover {P : Finset (V × V) → Finset V → Prop}
+theorem run_cover {P : Finset (V × V) → Finset V → Prop}
     (hP : ∀ B A, P B A → CoversPairs B A) (G : SimpleGraph V) {T : Finset V}
     {Bs : List (Finset (V × V))} (h : Run P ∅ Bs T)
     (hall : ∀ u v, G.Adj u v → ∃ B ∈ Bs, (u, v) ∈ B ∨ (v, u) ∈ B) : IsCover G T := by
@@ -516,6 +516,11 @@ theorem two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C : F
     (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
     ((D ∪ X).card : ℚ) ≤ (2 - ε) * C.card := by
   exact AlmostBip.two_minus_eps G X D C ε hD hC hX
+
+theorem c9_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) {T : Finset V}
+    {Bs : List (Finset (V × V))} (h : Run CoversPairs ∅ Bs T)
+    (hall : ∀ u v, G.Adj u v → ∃ B ∈ Bs, (u, v) ∈ B ∨ (v, u) ∈ B) : IsCover G T := by
+  exact AlmostBip.run_cover (fun B A h => h) G h hall
 
 theorem layer0_contains {V : Type*} (G : SimpleGraph V) (X : Finset V) (χ c : V → Bool)
     (B0 : Finset (V × V))
