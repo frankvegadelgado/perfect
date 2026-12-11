@@ -455,13 +455,9 @@ The statements compared by the Lean comparator are:
 \item \texttt{ratio\_bound\_cert};
 \item \texttt{two\_minus\_eps};
 \item \texttt{modulator\_large\_of\_not\_two\_minus\_eps};
-\item \texttt{c0\_two\_minus\_eps};
 \item \texttt{c9\_cover};
 \item \texttt{c9\_almost\_bip};
-\item \texttt{c9\_exact\_single\_layer};
 \item \texttt{layer0\_contains};
-\item \texttt{c0\_output\_cover};
-\item \texttt{c9\_defect};
 \item \texttt{certified\_two\_minus\_eps};
 \item \texttt{c0\_output\_certified};
 \item \texttt{c9\_capped};
@@ -469,7 +465,7 @@ The statements compared by the Lean comparator are:
 \item \texttt{fan\_defect};
 \item \texttt{core\_optimal\_improves}.
 \end{itemize}
-The file \texttt{Challenge.lean} is standalone: it contains the definitions and the proofs of the lemmas that these theorems use, and the \texttt{AlmostBip.Public} theorems above. The file \texttt{Solution.lean} proves the same theorems from the modules, and also \texttt{truncated\_ratio}, \texttt{two\_minus\_eps\_of\_ensemble\_choice}, \texttt{c9\_core\_optimal} and \texttt{c9\_two\_minus\_eps}.
+The file \texttt{Challenge.lean} is standalone: it contains the definitions and the proofs of the lemmas that these theorems use, and the \texttt{AlmostBip.Public} theorems above. The file \texttt{Solution.lean} proves the same theorems from the modules, and also \texttt{truncated\_ratio}, \texttt{two\_minus\_eps\_of\_ensemble\_choice}, \texttt{c9\_core\_optimal}, \texttt{c9\_two\_minus\_eps}, \texttt{c9\_defect}, \texttt{c0\_two\_minus\_eps}, \texttt{c0\_output\_cover} and \texttt{c9\_exact\_single\_layer}.
 The hypothesis that $G-X$ is bipartite is stated as \texttt{BipartiteOutside} and is not used by the size bounds; it is what makes $D$ computable in polynomial time.
 Not formalized in Lean are K\H{o}nig's theorem and the computation of $D$, the running times (the elimination and the algorithm of Salvador are cited), the Salvador algorithm (in $c_9$, K\H{o}nig's construction, the Hopcroft--Karp phases and the breadth-first majority colouring; the minimum cover of a layer is the cited hypothesis \texttt{KonigGuarantee}), and the data of Section~\ref{sec:data}.
 \section*{Acknowledgments}

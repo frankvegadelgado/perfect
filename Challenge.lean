@@ -27,7 +27,7 @@ open Finset
 
 variable {V : Type*} [DecidableEq V]
 
-theorem cover_union (G : SimpleGraph V) (X D : Finset V) (hD : CoversOutside G X D) :
+theorem Public.cover_union (G : SimpleGraph V) (X D : Finset V) (hD : CoversOutside G X D) :
     IsCover G (D ∪ X) := by
   intro u v h
   by_cases hu : u ∈ X
@@ -86,18 +86,6 @@ theorem Public.modulator_large_of_not_two_minus_eps (G : SimpleGraph V) (X D C :
 
 def IsC0Output (G : SimpleGraph V) (X D C0 : Finset V) : Prop :=
   CoversOutside G X D ∧ C0 = D ∪ X
-
-theorem Public.c0_output_cover (G : SimpleGraph V) (X D C0 : Finset V)
-    (h0 : IsC0Output G X D C0) : IsCover G C0 := by
-  rw [h0.2]
-  exact cover_union G X D h0.1
-
-theorem Public.c0_two_minus_eps (G : SimpleGraph V) (X D C0 C : Finset V) (ε : ℚ)
-    (h0 : IsC0Certificate G X D C0) (hC : IsCover G C)
-    (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
-    (C0.card : ℚ) ≤ (2 - ε) * C.card := by
-  rw [h0.2]
-  exact two_minus_eps G X D C ε h0.1 hC hX
 
 end AlmostBip
 
@@ -162,7 +150,7 @@ theorem run_covers {P : Finset (V × V) → Finset V → Prop}
           · exact Or.inr (hmono (mem_union_right _ h))
     · exact ih B' hB'
 
-theorem run_cover {P : Finset (V × V) → Finset V → Prop}
+theorem Public.c9_cover {P : Finset (V × V) → Finset V → Prop}
     (hP : ∀ B A, P B A → CoversPairs B A) (G : SimpleGraph V) {T : Finset V}
     {Bs : List (Finset (V × V))} (h : Run P ∅ Bs T)
     (hall : ∀ u v, G.Adj u v → ∃ B ∈ Bs, (u, v) ∈ B ∨ (v, u) ∈ B) : IsCover G T := by
@@ -203,7 +191,7 @@ theorem run_card_le (G : SimpleGraph V) (X : Finset V) {S T : Finset V}
     simp only [List.length_cons]
     nlinarith
 
-theorem c9_almost_bip (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
+theorem Public.c9_almost_bip (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     (Rest : List (Finset (V × V))) {T C : Finset V}
     (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
     (hcont : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
@@ -227,18 +215,6 @@ theorem c9_almost_bip (G : SimpleGraph V) (X : Finset V) (B0 : Finset (V × V))
     simp only [empty_union] at this
     omega
 
-theorem Public.c9_exact_single_layer (G : SimpleGraph V) (B0 : Finset (V × V)) {T : Finset V}
-    (hB0 : IsEdgeSet G B0)
-    (hall : ∀ u v, G.Adj u v → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
-    (hrun : Run IsMinCoverPairs ∅ [B0] T) :
-    IsCover G T ∧ ∀ C : Finset V, IsCover G C → T.card ≤ C.card := by
-  refine ⟨?_, ?_⟩
-  · exact run_cover (fun B A h => h.1) G hrun
-      (fun u v huv => ⟨B0, List.mem_singleton_self _, hall u v huv⟩)
-  · intro C hC
-    have := c9_almost_bip G ∅ B0 [] hB0 (by simp) (fun u v huv _ _ => hall u v huv) hrun hC
-    simpa using this
-
 omit [DecidableEq V] in
 theorem layer0_contains (G : SimpleGraph V) (X : Finset V) (χ c : V → Bool) (B0 : Finset (V × V))
     (hB0 : ∀ p, p ∈ B0 ↔ G.Adj p.1 p.2 ∧ χ p.1 ≠ χ p.2)
@@ -259,26 +235,6 @@ namespace AlmostBip
 open Finset
 
 variable {V : Type*} [DecidableEq V]
-
-theorem Public.c9_defect (G : SimpleGraph V) (X W : Finset V) (B0 : Finset (V × V))
-    (Rest : List (Finset (V × V))) {T C : Finset V}
-    (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
-    (hW : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∉ B0 → (v, u) ∉ B0 → u ∈ W ∨ v ∈ W)
-    (hrun : Run IsMinCoverPairs ∅ (B0 :: Rest) T) (hC : IsCover G C) :
-    T.card ≤ C.card + Rest.length * (X.card + W.card) := by
-  have hcont : ∀ u v, G.Adj u v → u ∉ X ∪ W → v ∉ X ∪ W → (u, v) ∈ B0 ∨ (v, u) ∈ B0 := by
-    intro u v huv hu hv
-    by_contra hcon
-    push Not at hcon
-    rcases hW u v huv (fun h => hu (mem_union_left _ h)) (fun h => hv (mem_union_left _ h))
-      hcon.1 hcon.2 with h | h
-    · exact hu (mem_union_right _ h)
-    · exact hv (mem_union_right _ h)
-  have h := c9_almost_bip G (X ∪ W) B0 Rest hB0 hRest hcont hrun hC
-  have hle : (X ∪ W).card ≤ X.card + W.card := card_union_le _ _
-  have : Rest.length * (X ∪ W).card ≤ Rest.length * (X.card + W.card) :=
-    Nat.mul_le_mul_left _ hle
-  omega
 
 def AgreeOn (R Cref S : Finset V) : Prop :=
   ∀ r ∈ R, r ∈ S ↔ r ∈ Cref
@@ -550,10 +506,6 @@ namespace AlmostBip.Public
 
 open AlmostBip
 
-theorem cover_union {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D : Finset V)
-    (hD : CoversOutside G X D) : IsCover G (D ∪ X) := by
-  exact AlmostBip.cover_union G X D hD
-
 theorem additive_bound {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C : Finset V)
     (hD : IsMinCoverOutside G X D) (hC : IsCover G C) :
     (D ∪ X).card ≤ C.card + X.card := by
@@ -564,19 +516,6 @@ theorem two_minus_eps {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X D C : F
     (hX : (X.card : ℚ) ≤ (1 - ε) * C.card) :
     ((D ∪ X).card : ℚ) ≤ (2 - ε) * C.card := by
   exact AlmostBip.two_minus_eps G X D C ε hD hC hX
-
-theorem c9_cover {V : Type*} [DecidableEq V] (G : SimpleGraph V) {T : Finset V}
-    {Bs : List (Finset (V × V))} (h : Run CoversPairs ∅ Bs T)
-    (hall : ∀ u v, G.Adj u v → ∃ B ∈ Bs, (u, v) ∈ B ∨ (v, u) ∈ B) : IsCover G T := by
-  exact AlmostBip.run_cover (fun B A h => h) G h hall
-
-theorem c9_almost_bip {V : Type*} [DecidableEq V] (G : SimpleGraph V) (X : Finset V)
-    (B0 : Finset (V × V)) (Rest : List (Finset (V × V))) {T C : Finset V}
-    (hB0 : IsEdgeSet G B0) (hRest : ∀ B ∈ Rest, IsEdgeSet G B)
-    (hcont : ∀ u v, G.Adj u v → u ∉ X → v ∉ X → (u, v) ∈ B0 ∨ (v, u) ∈ B0)
-    (hrun : Run IsMinCoverPairs ∅ (B0 :: Rest) T) (hC : IsCover G C) :
-    T.card ≤ C.card + Rest.length * X.card := by
-  exact AlmostBip.c9_almost_bip G X B0 Rest hB0 hRest hcont hrun hC
 
 theorem layer0_contains {V : Type*} (G : SimpleGraph V) (X : Finset V) (χ c : V → Bool)
     (B0 : Finset (V × V))
